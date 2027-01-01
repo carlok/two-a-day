@@ -20,4 +20,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A menu with credits, and two things to share: the app (code or link) or a picture of your results.
 - A web page with the download and the app in a browser.
 - Settings are kept as you left them.
+- Unit tests with coverage, and tests of form: a plank rests on its forearms, a press ends on straight arms.
 - No permissions. CI checks the permission list and uses the app on an emulator.

@@ -26,7 +26,7 @@ const Athlete = (() => {
     'superman-pull': { k3: [{ hz: 20 }, { hz: 29 }], fl: 78 }, 'reverse-plank': { palm: 1, hz: 21, k3: [{ pt: 100 }, { pt: 156 }] }, 'elbow-press': { hz: 27, k3: [{ pt: 180 }, { pt: 178 }] },
     'db-row': { ...arms, g: 'n' }, 'db-one-row': { g: 'n', hz: 19, palm: 3, side: -13 }, 'db-curl': { g: 'L', hz: 22 }, 'bb-curl': { g: 'L', hz: 22, cam: [62, 8] }, 'db-revfly': { g: 'b', az: 4 }, 'db-pullover': { hz: 4, g: 'u' }, renegade: { g: 'n', hz: 21, fz: 17 }, 'kb-row': { g: 'n', hz: 19, fz: 11, knee: 1 },
     'dead-hang': { ...rack, gw: 26 }, 'scap-pull': { ...rack, gw: 26 }, 'chin-up': { ...rack, g: 'L', gw: 20 }, 'pull-up': { ...rack, gw: 31 }, 'hang-knees': { ...rack, gw: 25 },
-    'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 27], t: 19 }, { h: [11, 15], t: 31 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
+    'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 30], t: 15 }, { h: [11, 17], t: 29 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
     hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: 11 }, { hz: 11 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
     'seated-twist': { sit: 1, k3: [{ yw: -38, az: 9 }, { yw: 0, az: 21 }, { yw: 38, az: 9 }] }, 'db-twist': { sit: 1, cup: 'ends', gw: 12.4, k3: [{ yw: -32, az: 20 }, { yw: 0, az: 30 }, { yw: 32, az: 20 }] }, 'bench-tucks': { palm: 1, hz: 20, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
     jacks: { k3: [{ az: 2 }, { az: 2 }] }, climbers: { palm: 1, hz: 20 }, burpee: { palm: 2, hz: 18, fz: 12 }, skaters: { az: 10, bk: -24 }, 'squat-jump': { fz: 14 }, boxing: { k3: [{ hz: 9, yw: 0 }, { hz: 8, yw: 24 }, { hz: 8, yw: -30 }], fist: 1, fl: 18 },
@@ -414,3 +414,4 @@ const Athlete = (() => {
   }
   return { create, HELLO, CHEER, pose: pose3, clip };
 })();
+if (typeof module === 'object') module.exports = Athlete;

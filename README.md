@@ -1,5 +1,7 @@
 # Two a day
 
+[![CI](https://github.com/carlok/two-a-day/actions/workflows/ci.yml/badge.svg)](https://github.com/carlok/two-a-day/actions/workflows/ci.yml) [![Unit test coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fcarlok.github.io%2Ftwo-a-day%2Fcoverage.json)](#tests)
+
 Short full-body sessions, twice a day, never the same one twice in a row. An Android app that draws a random
 warm-up and workout from the gear you have around you, shows a 3D athlete doing each move, and runs the clock.
 
@@ -49,7 +51,8 @@ One Activity with a WebView, and no library dependencies. Everything it shows is
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app: screens, draw, clock, log |
+| `index.html` | The screens |
+| `session.js` | The logic: what fits you, the draw, the clock, settings, results |
 | `moves.js` | The 108 moves: names, cues, gear and key poses |
 | `avatar.js` | Plans each move in 3D, plays the solved motion, and draws the athlete |
 | `motion-data.js` | The motion itself, solved for a human body in a physics engine by [`avatar/motion/`](avatar/motion/README.md) |
@@ -57,14 +60,25 @@ One Activity with a WebView, and no library dependencies. Everything it shows is
 
 The same folder also works in a browser from any web server. The web page is in [`site/`](site/README.md).
 
-Every commit is built on GitHub Actions. The move list is checked, and so is every move's motion at 60 frames a second:
-hands may not slide on a bar, a standing foot may not slide on the floor, no joint may jump or pass its range. Then the
-APK is built and used on an Android emulator (settings kept, start, skip, kill, resume, Back, End). Releases are described in [docs/RELEASING.md](docs/RELEASING.md).
+### Tests
+
+Every commit goes through all of this on GitHub Actions:
+
+- **Unit tests** in `test/`: the draw and its balance, sore spots, the clock, settings, results, and the geometry of the
+  moves. Coverage is measured and has a floor. The screens and the WebGL drawing are not in that number.
+- **Form**: the motion that is shown must do what the cues say. Forearms on the floor in a plank, one line in a push-up,
+  straight arms in a hang, the chin over the bar, a straight back in a deadlift.
+- **Motion** at 60 frames a second: hands may not slide on a bar, a standing foot may not slide on the floor, no joint may
+  jump or pass its range.
+- **The app on an Android emulator**: settings kept, start, skip, kill, resume, Back, End, share.
+
+Releases are described in [docs/RELEASING.md](docs/RELEASING.md).
 
 ```
+node scripts/coverage.mjs      # unit tests and coverage (Node 22 or newer)
 node scripts/check_moves.mjs   # the move list and every pose
 node scripts/check_motion.mjs  # how every move moves
-gradle lintDebug assembleDebug # the APK
+gradle lintDebug testDebugUnitTest assembleDebug
 node scripts/smoke.mjs         # drives the app on a running emulator
 ```
 

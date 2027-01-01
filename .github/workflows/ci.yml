@@ -49,8 +49,17 @@ jobs:
       - name: Check how every move moves
         run: node scripts/check_motion.mjs
 
+      - name: Unit tests and coverage
+        run: node scripts/coverage.mjs
+
       - name: Lint
         run: gradle lintDebug --stacktrace
+
+      - name: Android unit tests and coverage
+        run: |
+          set -euo pipefail
+          gradle createDebugUnitTestCoverageReport --stacktrace
+          python3 scripts/android_coverage.py
 
       - name: Assemble debug APK
         run: gradle assembleDebug --stacktrace
@@ -112,4 +121,7 @@ jobs:
             smoke/**
             emulator.log
             app/build/reports/lint-results-debug.html
+            app/build/reports/tests/**
+            app/build/reports/coverage/**
+            coverage.lcov
           if-no-files-found: ignore

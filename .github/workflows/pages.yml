@@ -5,7 +5,7 @@ name: Page
 on:
   push:
     branches: [main]
-    paths: ["site/**", "app/src/main/assets/web/**", "scripts/build_site.mjs", ".github/workflows/pages.yml"]
+    paths: ["site/**", "test/**", "app/src/main/assets/web/**", "scripts/build_site.mjs", ".github/workflows/pages.yml"]
   workflow_run: # a new APK: the download button must point to it
     workflows: [Release]
     types: [completed]
@@ -47,6 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" > release.json
+          node scripts/coverage.mjs > /dev/null
           node scripts/build_site.mjs
 
       - name: Keep it

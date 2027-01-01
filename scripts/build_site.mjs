@@ -29,6 +29,7 @@ if (apk) {
   console.log('links to', apk.name);
 } else { put('<span data-size></span>', ''); put('<p class="small" data-version></p>', ''); console.log('no release yet: links to the list of releases'); }
 fs.writeFileSync(new URL('index.html', out), page);
+if (fs.existsSync(at('coverage.json'))) fs.copyFileSync(at('coverage.json'), new URL('coverage.json', out)); // for the badge in the README
 
 // In the browser the app can go on a phone's home screen.
 const head = '<link rel="icon" href="../media/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../media/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes">\n</head>';

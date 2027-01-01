@@ -7,8 +7,9 @@ warnings.filterwarnings('ignore')
 I = json.load(open('intent.json')); SO3, SE3 = mink.SO3, mink.SE3
 GEARXML = '<body name="gear" pos="0 1 .5"><freejoint name="gear"/><inertial pos="0 0 0" mass="1" diaginertia=".01 .01 .01"/>{}</body>'
 
-TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=12), 'chin-up': dict(arm=5, roll=.3)} # both need, and train, more shoulder than most people have
+TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=12, elbow=.06), 'chin-up': dict(arm=8, roll=.5, elbow=.2), **{k: dict(elbow=3.) for k in ('dead-hang', 'scap-pull', 'hang-knees')}} # both need, and train, more shoulder than most people have
 ROUND = {'stick-around': 0} # a circle whose way back is the way there, seen in a mirror, and where in the cycle the mirror stands
+FLAT = {'plank': 'LR', 'side-plank': 'L', 'plank-up': 'LR'} # forearms that carry weight: they lie on the floor, and do not hover over it
 class Anatomy(Limit):
     def __init__(s, H, more=0): s.more = more; s.H = H; m = H.model; s.dof = {k: m.jnt_dofadr[j] for k, j in H.jid.items()}; s.q = {k: m.jnt_qposadr[j] for k, j in H.jid.items()}
     def compute_qp_inequalities(s, cfg, dt):
@@ -69,12 +70,15 @@ def solve(mv, sub=5, cycles=2, width=None):
     if two and not worn: T['gear'] = ft('gear', TUNE.get(mv['id'], {}).get('gear', 9), 4)
     pc = np.full(m.nv, .06); tune = TUNE.get(mv['id'], {})
     for S in 'LR':
-        pc[m.jnt_dofadr[H.jid['roll' + S]]] = tune.get('roll', .03); pc[m.jnt_dofadr[H.jid['elbow' + S]]] = tune.get('elbow', .06)
+        pc[m.jnt_dofadr[H.jid['roll' + S]]] = tune.get('roll', .03); pc[m.jnt_dofadr[H.jid['elbow' + S]]] = tune.get('elbow', 1.2)
     post = mink.PostureTask(m, cost=pc); q0 = m.qpos0.copy(); post.set_target(q0); damp = mink.DampingTask(m, cost=.05)
     M = [{k: (np.array(v).reshape(4, 4, order='F')[:3, :3], np.array(v)[12:15] / 100) for k, v in f['b'].items()} for f in F]
     w0 = width or (F[0]['gear']['w'] / 100 if two else 0)
+    bend = [{S: 0 if 'elbow' in tune else Human.qpos(H, f['b'])[m.jnt_qposadr[H.jid['elbow' + S]]] for S in 'LR'} for f in F] # an arm that should be straight is straight
     def target(i):
-        f, B = F[i], M[i]
+        f, B = F[i], M[i]; aim = q0.copy()
+        for S in 'LR': aim[m.jnt_qposadr[H.jid['elbow' + S]]] = bend[i][S]
+        post.set_target(aim)
         for b in ('pelvis', 'chest', 'head'): T[b].set_target(se3(*B[b]))
         for S in 'LR':
             on = f['foot'][S]; w = max(on, f['fw'][S] ** 2)
@@ -84,6 +88,10 @@ def solve(mv, sub=5, cycles=2, width=None):
         if two and not worn:
             g = f['gear']; d = unit(np.array(g['d'])); up = Y if abs(d @ Y) < .9 else Z; T['gear'].set_target(se3(frame(d, up), np.array(g['c']) / 100))
             if bike or mv['e'] == 'rack': T['gear'].set_position_cost(400 if mv['e'] == 'rack' else 60) # it stands on the floor
+        for S in FLAT.get(mv['id'], ''):
+            w = np.clip((.115 - B['forearm' + S][1][1]) / .05, 0, 1); w = w * w * (3 - 2 * w); still = mv['id'] != 'plank-up'
+            for b, y, c in (('forearm', .046, .8), ('hand', .037, 10)):
+                p0 = (M[0] if still else B)[b + S][1]; T[b + S].set_target(se3(B[b + S][0], np.array([p0[0], p0[1] + (y - p0[1]) * w, p0[2]]))); T[b + S].set_position_cost(max(c + 80 * w, T[b + S].cost[0] if b == 'hand' else 0))
         if mv.get('cup'):
             g = f['gear']; d = unit(np.array(g['d'])); G0 = frame(d, Y if abs(d @ Y) < .9 else Z)
             for S in 'LR': al[S].set_target(se3(G0.T @ B['hand' + S][0], np.zeros(3))) # open hands keep their angle to what they press on

@@ -78,6 +78,8 @@ try {
     await wait(2500); shot(`4-sheet-${k}`); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await until('and Back returns to the app', async () => top().includes(PKG), 20);
   }
   await p.ask('goBack()');
+  const peek = adb('shell', `content read --uri content://${PKG}.share/two-a-day.png 2>&1 | head -c 400; true`).toString(); // the picture was there a moment ago
+  if (!/Permission Denial|SecurityException|not exported/i.test(peek)) throw new Error('the shared picture can be read by anyone: ' + peek.slice(0, 120)); console.log('ok: nobody else can read the shared picture');
   await p.click('menub'); await until('the menu has the credits', async () => (await p.text('menu')).includes('MakeHuman') && (await p.text('ver')).length > 2); shot('4-menu'); await p.ask('goBack()');
   await p.click('close'); await until('the evening is next', async () => (await p.ask('document.body.dataset.slot')) === 'pm' || (await p.text('title')) !== 'Done');
   await p.ask(`document.querySelector('[data-slot=pm]').click()`); await wait(8000); shot('5-evening');

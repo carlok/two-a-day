@@ -38,3 +38,5 @@ avatar/*.glb
 avatar/__pycache__/
 /_site/
 /release.json
+/coverage.lcov
+/coverage.json

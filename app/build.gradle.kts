@@ -47,6 +47,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            enableUnitTestCoverage = true
         }
     }
 
@@ -59,4 +60,8 @@ android {
         abortOnError = true
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }
+}
+
+dependencies {
+    testImplementation(libs.junit) // for the tests only: the app itself has no library dependencies
 }

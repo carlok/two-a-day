@@ -82,7 +82,9 @@ try {
   await p.click('close'); await until('the evening is next', async () => (await p.ask('document.body.dataset.slot')) === 'pm' || (await p.text('title')) !== 'Done');
   await p.ask(`document.querySelector('[data-slot=pm]').click()`); await wait(8000); shot('5-evening');
 } finally {
-  const log = adb('logcat', '-d').toString(); fs.writeFileSync('smoke/logcat.txt', log);
+  let log = null; // without the log there is no telling whether it crashed, so this must work, but the emulator may drop the line once
+  for (let i = 1; log === null; i++) try { log = adb('logcat', '-d').toString(); } catch (e) { if (i === 4) throw new Error('the log could not be read: ' + String(e.message).slice(0, 200)); console.log('reading the log again'); await wait(5000); execFileSync('adb', ['wait-for-device'], { timeout: 60000 }); }
+  fs.writeFileSync('smoke/logcat.txt', log);
   if (new RegExp(`FATAL EXCEPTION[\\s\\S]{0,400}${PKG}`).test(log)) { console.error('the app crashed, see logcat.txt'); process.exitCode = 1; }
 }
 process.exit();

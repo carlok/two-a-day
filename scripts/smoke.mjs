@@ -36,6 +36,7 @@ async function until(what, test, seconds = 40) {
 try {
   let p = await open();
   await until('the page is drawn', async () => (await p.text('start')) === 'Start');
+  await until('the fonts have loaded', () => p.ask(`document.fonts.ready.then(f => [...f].some(x => x.family.includes('Barlow') && x.status === 'loaded'))`));
   await until('the 3D athlete has loaded', () => p.ask(`!!document.querySelector('#pic canvas')`), 90);
   console.log('WebView', await p.ask('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '| bars', await p.ask(`getComputedStyle(document.documentElement).getPropertyValue('--sat') + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--sab')`));
   await wait(6000); shot('1-home');

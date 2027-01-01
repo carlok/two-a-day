@@ -31,6 +31,7 @@ class WebAssets(private val assets: AssetManager) {
     private fun typeOf(path: String): Pair<String, String?> = when (path.substringAfterLast('.')) {
         "html" -> "text/html" to "utf-8"
         "js" -> "text/javascript" to "utf-8"
+        "css" -> "text/css" to "utf-8"
         "woff2" -> "font/woff2" to null
         else -> "text/plain" to "utf-8"
     }

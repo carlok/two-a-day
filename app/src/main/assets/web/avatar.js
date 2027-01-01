@@ -349,7 +349,7 @@ const Athlete = (() => {
       const P3 = [], d = m0.d || 2.6, put = (v, r) => P3.push([v.x, v.y, v.z, r]);
       for (let i = 0; i < 12; i++) { const o = pose3(m0, d * i / 12), m = o.m; for (const k in o.bones) put(V3().setFromMatrixPosition(o.bones[k]), k === 'head' ? 15 : k[0] === 'f' && k[3] === 't' ? 13 : 8);
         for (const S of SIDE) put(o.grip[S].p, m.e === 'bar' ? 18 : m.e && m.e[0] === 'k' ? 20 : m.e && m.e[0] === 'd' ? 13 : 8);
-        if (o.gear && m.e.startsWith('stick')) for (const z of [64, -64]) put(add(o.gear.c, o.gear.d, z), 4);
+        if (o.gear && m.e?.startsWith('stick')) for (const z of [64, -64]) put(add(o.gear.c, o.gear.d, z), 4);
         if (m.e === 'bar') for (const z of [66, -66]) put(add(add(o.grip.L.p, o.grip.R.p, 1).multiplyScalar(.5), sub(o.grip.R.p, o.grip.L.p).normalize(), z), 15); }
       if (m0.bench) { const c = D3[m0.id]?.cross, x = c ?? (m0.bench[0] + m0.bench[1]) / 2; for (const z of [-50, 50]) put(c === undefined ? V3(x + z, 18, 0) : V3(x, 18, z), 16); }
       if (m0.bike) for (const x of [-38, 62]) put(V3(x, 6, 0), 12);

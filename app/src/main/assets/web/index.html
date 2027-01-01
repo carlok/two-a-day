@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two a day</title>
-<meta name="claude:search" content="Random full-body workout picker for a morning and an evening session. Draws a warm-up and a main list from about 100 moves using the gear at hand (stick, dumbbells, kettlebell, cyclette, bench, barbell), and shows one move at a time with a 3D athlete you can turn and short cues. One clock runs the whole session with a countdown for each move, and stops on pause or skip. Swap or ban moves, or avoid the ones that load a sore joint. Keeps a two-a-day log. Orange by day, violet by night. Workout generator, exercise shuffle.">
+<meta name="claude:search" content="Random full-body workout picker for a morning and an evening session. Draws a warm-up and a main list from about 100 moves using the gear at hand (stick, dumbbells, kettlebell, cyclette, bench, barbell), and shows one move at a time with a 3D athlete you can turn and short cues. One clock runs the whole session with a countdown for each move, and stops on pause. Swap or ban moves, or avoid the ones that load a sore joint. Keeps a two-a-day log. Orange by day, violet by night. Workout generator, exercise shuffle.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Two stages: an orange morning and a violet evening. Gear is always the brightest thing on them. */
@@ -245,7 +245,7 @@ async function connect() {
 function arrived() { $('app').classList.remove('wait'); $('app').removeAttribute('aria-busy'); }
 
 /* ---------- screens ---------- */
-const thumb = m => `<span class="th" data-th="${m.id}">${Body ? '' : `<svg class="f" viewBox="-150 -216 300 232" aria-hidden="true">${still(m)}</svg>`}</span>`;
+const thumb = m => `<span class="th" data-th="${m.id}">${Body || coming ? '' : `<svg class="f" viewBox="-150 -216 300 232" aria-hidden="true">${still(m)}</svg>`}</span>`;
 const gearText = m => gearOf(m).map(g => GEAR[g]).join(' + ') || 'No gear';
 const tagHTML = m => `<span>${gearText(m)}</span><span>${m.m}</span>${m.sd ? `<b>Change ${m.way ? 'direction' : 'side'} halfway</b>` : ''}`;
 const cueHTML = m => m.c.map(c => `<p>${c}</p>`).join('');
@@ -267,7 +267,7 @@ function drawList() {
 }
 function drawMins() {
   const n = S.list.length;
-  $('mins').innerHTML = `<b>${mmss(n * slotSec())} in all.</b> One clock runs from start to finish and stops only when you pause, skip or end.`;
+  $('mins').innerHTML = `<b>${mmss(n * slotSec())} in all.</b> One clock runs from start to finish and stops only when you pause or end.`;
   const c = { U: 0, L: 0, X: 0 }; S.list.slice(S.warm).forEach(id => { const h = Object.keys(HALF).find(h => HALF[h].includes(BY[id].p)); c[h]++; });
   $('mins').innerHTML += `<br>Upper body ${c.U}, lower body ${c.L}, core and cardio ${c.X}.`;
   $('sub').textContent = `${S.warm} warm-up + ${n - S.warm} exercises, ${Math.round(n * slotSec() / 60)} min`;
@@ -300,7 +300,7 @@ function drawGo() {
   $('bar').innerHTML = S.list.map((_, i) => `<i class="${i < S.i ? 'd' : ''}${i === S.warm && i ? ' g' : ''}"><b style="transform:scaleX(0)"></b></i>`).join('');
   $('skipnote').hidden = !note;
   if (note) { const o = BY[note.old], hurts = Object.keys(SORE).filter(k => LOADS[k].has(o.id) && !prefs.sore.includes(k));
-    $('skipnote').innerHTML = `<p>Swapped out: ${o.n}. The clock is waiting.</p><div><button class="link" data-undo>Undo</button><button class="link" data-drop>One move less</button>${gearOf(o).filter(g => here().includes(g)).map(g => `<button class="link" data-nogear="${g}">No ${GEAR[g].toLowerCase()} today</button>`).join('')}<button class="link" data-noban="${o.id}">Never suggest it</button></div>` +
+    $('skipnote').innerHTML = `<p>Swapped out: ${o.n}.</p><div><button class="link" data-undo>Undo</button><button class="link" data-drop>One move less</button>${gearOf(o).filter(g => here().includes(g)).map(g => `<button class="link" data-nogear="${g}">No ${GEAR[g].toLowerCase()} today</button>`).join('')}<button class="link" data-noban="${o.id}">Never suggest it</button></div>` +
       (hurts.length ? `<p>Did it hurt? Spare your:</p><div class="chips">${hurts.map(k => `<button data-hurt="${k}" aria-pressed="false">${SORE[k].toLowerCase()}</button>`).join('')}</div>` : ''); }
   drawClock(); $('panel').scrollTop = 0;
 }
@@ -319,22 +319,26 @@ function render() {
   clock = 0; turn = 0; shown = ''; playing = !calm.matches; paint(); keep();
 }
 
-/* ---------- the athlete (3D, with the flat figure as a stand-in) ---------- */
+/* ---------- the athlete (3D, with the flat figure as a stand-in where there is no 3D) ---------- */
 const LOOK = {
   am: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#14707f', sock: '#ffffff',  shoe: '#2b1640', sole: '#ffffff', lace: '#ffffff', eq: '#d6232a', eqd: '#8f161c', metal: '#4a4050', stripe: '#ffffff', prop: '#8f3f17', propd: '#57250f', _sky: '#fff6e8', _ground: '#e3b08a', _key: '#fff4e0', _rim: '#ffe0b0', _shadow: '#7a3b00', _shade: .3 },
   pm: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#ff6f59', sock: '#ffffff',  shoe: '#ffc83d', sole: '#ffffff', lace: '#3b2170', eq: '#ffc83d', eqd: '#b47c0a', metal: '#8d80ad', stripe: '#ffffff', prop: '#6a4bb8', propd: '#4a2f92', _sky: '#d9d0ff', _ground: '#6a48b4', _key: '#fff0dc', _rim: '#ff9a80', _shadow: '#12062e', _shade: .45 }
 };
 let clear = null; // the corner of the picture that belongs to the clock
+let coming = true; // the athlete is still loading: the picture stays empty, so that the flat figure does not flash by before him
 let Body = null, clock = 0, last = 0, shown = '', turn = 0, playing = !calm.matches, thumbs = {}, queue = [];
 function dress() { if (!Body) return; Body.palette(LOOK[S.slot]); thumbs = {}; }
+function flat() { if (!coming) return; coming = false; if (Body) return; shown = ''; if (view === 'ready') drawList(); if ($('lib').open) drawLib(); paint(); }
 function load3D() {
+  setTimeout(flat, 8000); // a slow line: better a flat figure than none, until he arrives
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
-  Promise.all([add('three.min.js'), add('avatar-data.js'), add('motion-data.js').catch(() => { })]).then(() => { window.AV = AV; if (typeof CLIPS === 'object') window.CLIPS = CLIPS; return add('avatar.js'); }).then(() => {
-    const c = document.createElement('canvas'), B = Athlete?.create(c); if (!B) return;
+  Promise.all([add('three.min.js'), add('avatar-data.js'), add('motion-data.js').catch(() => { })]).then(() => { window.AV = AV; if (typeof CLIPS === 'object') window.CLIPS = CLIPS; return add('avatar.js'); }).then(async () => {
+    const c = document.createElement('canvas'), B = Athlete?.create(c); if (!B) return flat(); await B.ready; // his skin and hair too, or he would be white at first
     c.setAttribute('role', 'img'); c.addEventListener('webglcontextlost', e => { e.preventDefault(); Body = null; c.remove(); $('fig').removeAttribute('hidden'); $('hint').textContent = ''; if (view === 'ready') drawList(); });
-    Body = B; dress(); $('fig').setAttribute('hidden', ''); (peek ? $('ppic') : $('pic')).append(c); shown = '';
+    Body = B; coming = false; dress(); $('fig').innerHTML = ''; $('fig').setAttribute('hidden', ''); if (view === 'ready') clock = 0;
+    (peek ? $('ppic') : $('pic')).append(c); shown = '';
     if (view === 'ready') drawList(); if ($('lib').open) drawLib(); paint();
-  }).catch(() => { });
+  }).catch(flat);
 }
 function wantThumbs() {
   if (!Body) return; queue = [...document.querySelectorAll('[data-th]:empty')];
@@ -360,7 +364,7 @@ function paint() {
   if (m.id !== shown) { shown = m.id; const b = box.getBoundingClientRect(), c = $('clock').getBoundingClientRect(), f = $('phase').getBoundingClientRect(); clear = view === 'go' && !peek && b.width ? [(c.right - b.left + 6) / b.width, (f.bottom - b.top + 4) / b.height] : null; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : view === 'go' && S.i < 2 ? 'Drag to turn him' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
   const time = playing ? t : t + telling(m);
   if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17, clear); } }
-  else $('fig').innerHTML = figure(m, time);
+  else if (!coming) $('fig').innerHTML = figure(m, time);
 }
 const otherWay = () => view === 'go' && S.phase === 'work' && S.left <= prefs.work / 2 && BY[S.list[S.i]]?.way; // he turns round with you
 function tick(now) {
@@ -410,7 +414,8 @@ function pulse() {
 setInterval(pulse, 200);
 function finish() { S.run = false; view = 'done'; awake(false); if (S.i || S.sec > 20) record(); S.on = S.i < S.list.length; render(); }
 function next() { note = null; S.i++; if (S.i >= S.list.length) finish(); else { enter(); render(); } }
-function skip() { const old = S.list[S.i]; if (!replace(S.i)) return; S.skips++; run(false); enter(); note = { old, i: S.i }; render(); }
+function skip() { const old = S.list[S.i]; if (!replace(S.i)) return; S.skips++; enter(); run(true); note = { old, i: S.i }; render(); } // the other move starts by itself, after its get-ready time
+function refitNow() { const was = S.list[S.i]; refit(S.i); if (S.list[S.i] !== was) enter(); } // the clock may be running: a new move gets its whole time
 function change(fn) { fn(); savePrefs(); draw(S.slot); render(); }
 function resize(k, v) {
   prefs[k] = v; savePrefs();
@@ -501,12 +506,12 @@ document.addEventListener('click', ev => {
   else if (d.see) openPeek(BY[d.see]);
   else if (d.lg !== undefined) { libGear = d.lg; drawLib(); $('liblist').scrollTop = 0; }
   else if (d.cell) { const [k, s] = d.cell.split(' '), e = log[k + '-' + s]; saveLog(e?.n > 0 ? { d: k, s, n: 0, hand: true, moves: [] } : { d: k, s, n: 1, hand: true, moves: [] }); if (view === 'ready') drawSlots(); drawWeek(); }
-  else if (d.nogear) { S.off = [...(S.off || []), d.nogear]; note = null; refit(S.i); render(); }
-  else if (d.noban) { ban(d.noban, true); note = null; refit(S.i); render(); }
+  else if (d.nogear) { S.off = [...(S.off || []), d.nogear]; note = null; refitNow(); render(); }
+  else if (d.noban) { ban(d.noban, true); note = null; refitNow(); render(); }
   else if (d.sore) change(() => prefs.sore = prefs.sore.includes(d.sore) ? prefs.sore.filter(k => k !== d.sore) : [...prefs.sore, d.sore]);
-  else if (d.hurt) { prefs.sore = [...prefs.sore, d.hurt]; savePrefs(); refit(S.i); const n = note; render(); note = n; drawGo(); }
+  else if (d.hurt) { prefs.sore = [...prefs.sore, d.hurt]; savePrefs(); refitNow(); const n = note; render(); note = n; drawGo(); }
   else if (d.drop !== undefined) { S.list.splice(S.i, 1); S.parts.splice(S.i, 1); if (S.i < S.warm) S.warm--; S.skips--; note = null; if (S.i >= S.list.length) finish(); else { enter(); render(); } }
-  else if (d.undo !== undefined) { S.list[note.i] = note.old; S.skips--; note = null; render(); }
+  else if (d.undo !== undefined) { S.list[note.i] = note.old; S.skips--; note = null; enter(); render(); }
 });
 $('start').onclick = start; $('nextb').onclick = next; $('skip').onclick = skip; $('run').onclick = () => run(!S.run);
 $('back').onclick = () => { if (S.i) { note = null; S.i--; enter(); render(); } };

@@ -78,7 +78,7 @@ with sync_playwright() as p:
         pg.clock.run_for(7000); F = []; fps = 15
         def take(sec):
             for _ in range(round(sec * fps)): pg.clock.run_for(round(1000 / fps)); F.append(Image.open(io.BytesIO(pg.screenshot())).convert('RGB'))
-        take(7); still(F[-1], 'phone'); take(1); pg.click('#skip'); take(2.4); pg.click('#run'); take(.6)
+        take(7); still(F[-1], 'phone'); take(1); pg.click('#skip'); take(3)
         film(F, 'phone', fps, 32); pg.close()
     if 'cards' in want: # the pictures people can share
         for slot, span in (('pm', 'today'), ('am', 'week')):

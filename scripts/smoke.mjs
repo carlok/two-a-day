@@ -37,6 +37,7 @@ try {
   let p = await open();
   await until('the page is drawn', async () => (await p.text('start')) === 'Start');
   await until('the fonts have loaded', () => p.ask(`document.fonts.ready.then(f => [...f].some(x => x.family.includes('Barlow') && x.status === 'loaded'))`));
+  if (await p.ask(`document.querySelectorAll('#fig *, #list svg.f').length`)) throw new Error('the flat figure shows while the athlete loads');
   await until('the 3D athlete has loaded', () => p.ask(`!!document.querySelector('#pic canvas')`), 90);
   console.log('WebView', await p.ask('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '| bars', await p.ask(`getComputedStyle(document.documentElement).getPropertyValue('--sat') + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--sab')`));
   await wait(6000); shot('1-home');
@@ -55,10 +56,11 @@ try {
   for (let i = 0; i < 3; i++) await p.click('nextb');
   await until('Next moves on', async () => (await p.text('title')) === 'Warm-up 4 of 5');
   await p.click('skip');
-  await until('Skip stops the clock', async () => (await p.text('run')) !== 'Pause' && !(await p.ask(`document.getElementById('skipnote').hidden`)));
+  const fresh = await p.text('clock');
+  await until('Skip goes on with another move by itself', async () => (await p.text('run')) === 'Pause' && (await p.text('clock')) !== fresh && !(await p.ask(`document.getElementById('skipnote').hidden`)));
+  shot('3-skipped'); await p.click('run');
   const held = await p.text('clock'); await wait(3000);
   if (await p.text('clock') !== held) throw new Error('the clock ran while on hold');
-  shot('3-skipped');
 
   adb('shell', 'am', 'force-stop', PKG);
   p = await open();

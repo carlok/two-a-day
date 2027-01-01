@@ -13,12 +13,12 @@ const Athlete = (() => {
   const same = o => ({ a: o, a2: o }), GOB = [{ ...same(K(-90, 34)), fl: 32 }, { ...same(K(-92, 40)), fl: 22 }];
   const D3 = {
     'hip-circles': { fz: 1, hip: 1 }, 'hinge-drill': { hip: 1 }, 'reverse-lunge': { hip: 1 }, 'split-squat': { hip: 1 }, 'calf-raise': { hip: 1 }, bulgarian: { hip: 1, cross: -67 },
-    'leg-swings': { k3: [{ pt: 97 }, { pt: 78 }] }, 'cat-cow': { palm: 1, hz: 17, cam: [34, 12] }, inchworm: { palm: 2 }, 'worlds-greatest': { hz: 17, k3: [{ yw: 0, hz: 15 }, { yw: -28, hz: 52 }, { yw: -52, hz: 20 }], palm: 2, fz: 15 },
-    'squat-reach': { fz: 14 }, squat: { fz: 15, hz: 16 }, 'hug-open': { k3: [{ az: -6 }, { az: 21 }] }, 'side-lunge': { k3: [{ az: 14 }, { az: 14 }, { az: 14 }], fo: 24 },
+    'leg-swings': { one: 'l2', fz: 8, k3: [{ pt: 97 }, { pt: 78 }] }, 'cat-cow': { palm: 1, hz: 17, cam: [34, 12] }, inchworm: { palm: 2 }, 'worlds-greatest': { hz: 17, k3: [{ yw: 0, hz: 15 }, { yw: -28, hz: 52 }, { yw: -52, hz: 20 }], palm: 2, fz: 15 },
+    'squat-reach': { fz: 14 }, squat: { fz: 15, hz: 20 }, 'hug-open': { k3: [{ az: -6 }, { az: 19 }, { az: 19 }] }, 'side-lunge': { k3: [{ az: 14 }, { az: 14 }, { az: 14 }], fo: 24 },
     'stick-pass': { g: 'l', gw: 53, deep: 1 }, 'stick-around': { g: 'l', gw: 43, orbit: 1, cam: [22, 20] }, 'stick-twist': { g: 'l', neck: 46, k3: [{ yw: 48 }, { yw: 0 }, { yw: -48 }], cam: [14, 14] }, 'stick-side': { g: 'l', gw: 34 }, 'stick-morning': { g: 'l', neck: 46 }, 'stick-lunge': { g: 'l', neck: 46 },
-    'stick-kayak': { g: 'l', gw: 34, k3: [{ yw: 24, az: 27, a: [37, 92], a2: [-25, 121] }, { yw: -24, az: 27, a: [25, 121], a2: [-37, 92] }] }, 'stick-overhead': { g: 'l', gw: 42, fo: 26 }, 'stick-press': { g: 'l', gw: 27, k3: [{ az: 9 }, { az: 2 }] }, 'stick-situp': { g: 'l', hz: 27, k3: [{ pt: 180 }, { pt: 112 }] },
-    'db-goblet': { hz: 4, fz: 16, g: 'u', gob: 1, cup: 'up', gw: 4.6, k3: GOB }, 'kb-goblet': { hz: 6, fz: 16, g: 'u', gob: 1, k3: GOB }, 'db-lunge': { ...arms, g: 'n' }, 'db-step-up': { ...arms, g: 'n', cross: 34 }, 'step-up': { cross: 34 },
-    'kb-sumo': { hang: 1, g: 'l', fo: 38, az: 11 }, 'glute-bridge': { palm: 1, hz: 25, fz: 11 }, 'single-bridge': { palm: 1, hz: 25 }, 'single-hinge': { hz: 20 },
+    'stick-kayak': { g: 'l', gw: 34, k3: [{ yw: 24, az: 27, a: [37, 92], a2: [-25, 121] }, { yw: -24, az: 27, a: [25, 121], a2: [-37, 92] }] }, 'stick-overhead': { g: 'l', gw: 42, fo: 26 }, 'stick-press': { g: 'l', gw: 27, k3: [{ az: 9 }, { az: 2 }] }, 'stick-situp': { g: 'l', hz: 27, k3: [{ pt: 180 }, { pt: 168 }, { pt: 114 }] },
+    'db-goblet': { hz: 4, fz: 16, g: 'u', gob: 1, cup: 'up', gw: 4.6, k3: GOB }, 'kb-goblet': { hz: 6, fz: 16, g: 'u', gob: 1, k3: GOB }, 'db-lunge': { ...arms, g: 'n' }, 'db-step-up': { hz: 29, g: 'n', cross: 34 }, 'step-up': { cross: 34 },
+    'kb-sumo': { hang: 1, g: 'l', fo: 38, az: 11 }, 'glute-bridge': { palm: 1, hz: 25, fz: 11 }, 'single-bridge': { palm: 1, hz: 25 }, 'single-hinge': { hz: 20, one: 'l', fz: 8 },
     'db-rdl': { g: 'l', hz: 21 }, 'kb-swing': { g: 'l', hz: 4, fz: 21, ko: 14 }, 'kb-deadlift': { hang: 1, two: 1, gw: 4.8, g: 'l', hz: 5, fz: 20, ko: 14, k3: [same(P(-72, .97)), {}] }, 'bb-rdl': { ...bb, cam: [54, 10] }, 'hip-thrust': { cross: -34, hz: 27, fl: 40, fz: 13 }, 'bb-thrust': { cam: [56, 18], cross: -34, g: 'l', hz: 27, fz: 13 },
     'push-up': { palm: 1, hz: 24, fl: 48 }, pike: { palm: 1, hz: 24, fl: 50 }, 'plank-up': { palm: 2, hz: 19 }, 'incline-push': { palm: 1, hz: 24, fl: 48, cross: 64 }, 'decline-push': { palm: 1, hz: 24, fl: 48, cross: -72 }, dips: { palm: 1, hz: 20, cross: -23 },
     'db-floor': { g: 'l', hz: 25, fl: 52 }, 'db-bench': { g: 'l', hz: 25, fl: 52 }, 'bb-bench': { ...bb, hz: 33, fl: 55, cam: [57, 20] }, 'bb-close': { g: 'l', hz: 18, fl: 14, cam: [57, 20] }, 'db-press': { g: 'l', k3: [{ hz: 29, ...same(K(-78, 88)) }, { hz: 19 }], fl: 60 }, 'bb-press': { ...bb, hz: 24, fl: 20, cam: [62, 8] },
@@ -26,10 +26,10 @@ const Athlete = (() => {
     'superman-pull': { k3: [{ hz: 20 }, { hz: 29 }], fl: 78 }, 'reverse-plank': { palm: 1, hz: 21, k3: [{ pt: 100 }, { pt: 156 }] }, 'elbow-press': { hz: 27, k3: [{ pt: 180 }, { pt: 178 }] },
     'db-row': { ...arms, g: 'n' }, 'db-one-row': { g: 'n', hz: 19, palm: 3, side: -13 }, 'db-curl': { g: 'L', hz: 22 }, 'bb-curl': { g: 'L', hz: 22, cam: [62, 8] }, 'db-revfly': { g: 'b', az: 4 }, 'db-pullover': { hz: 4, g: 'u' }, renegade: { g: 'n', hz: 21, fz: 17 }, 'kb-row': { g: 'n', hz: 19, fz: 11, knee: 1 },
     'dead-hang': { ...rack, gw: 26 }, 'scap-pull': { ...rack, gw: 26 }, 'chin-up': { ...rack, g: 'L', gw: 20 }, 'pull-up': { ...rack, gw: 31 }, 'hang-knees': { ...rack, gw: 25 },
-    'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 30], t: 15 }, { h: [11, 17], t: 29 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
-    hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: 11 }, { hz: 11 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
-    'seated-twist': { sit: 1, k3: [{ yw: -38, az: 9 }, { yw: 0, az: 21 }, { yw: 38, az: 9 }] }, 'db-twist': { sit: 1, cup: 'ends', gw: 12.4, k3: [{ yw: -32, az: 20 }, { yw: 0, az: 30 }, { yw: 32, az: 20 }] }, 'bench-tucks': { palm: 1, hz: 20, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
-    jacks: { k3: [{ az: 2 }, { az: 2 }] }, climbers: { palm: 1, hz: 20 }, burpee: { palm: 2, hz: 18, fz: 12 }, skaters: { az: 10, bk: -24 }, 'squat-jump': { fz: 14 }, boxing: { k3: [{ hz: 9, yw: 0 }, { hz: 8, yw: 24 }, { hz: 8, yw: -30 }], fist: 1, fl: 18 },
+    'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15, palm: 1 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 30], t: 15 }, { h: [11, 17], t: 29 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { ears: 1, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 17 },
+    hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: -12 }, { hz: -12 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
+    'seated-twist': { sit: 1, k3: [{ yw: -34, azL: 2, azR: 20 }, { yw: 0, azL: 20, azR: 20 }, { yw: 34, azL: 20, azR: 2 }] }, 'db-twist': { sit: 1, cup: 'ends', gw: 12.4, k3: [{ yw: -32, az: 20 }, { yw: 0, az: 30 }, { yw: 32, az: 20 }] }, 'bench-tucks': { palm: 1, hz: 20, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 27 },
+    jacks: { k3: [{ az: 2 }, { az: 2 }] }, climbers: { palm: 1, hz: 20 }, burpee: { palm: 2, hz: 18, fz: 12 }, skaters: { az: 10, bk: -24 }, 'squat-jump': { fz: 14, hz: 30 }, boxing: { k3: [{ hz: 9, yw: 0 }, { hz: 8, yw: 24 }, { hz: 8, yw: -30 }], fist: 1, fl: 18 },
     'bike-easy': { bars: 1 }, 'bike-sprint': { bars: 1 }, 'bike-climb': { bars: 1 }, 'db-thruster': { g: 'n', k3: [{ hz: 23, ...same(K(-72, 88)) }, { hz: 17 }], fz: 15 }, farmer: { ...arms, g: 'n' }, 'db-curlpress': { g: 'n', k3: [{ hz: 24 }, { hz: 23, ...same(K(-80, 82)) }, { hz: 18 }] },
     'high-knees': { fist: 1 }, 'butt-kicks': { fist: 1 }, march: {}
   };
@@ -101,7 +101,7 @@ const Athlete = (() => {
       const pf = val('pf', .15), lean = a => { const c = q.ts < .97 ? q.ts : 1, v = dirAt(a).multiplyScalar(c); v.z = Math.sqrt(1 - c * c); return v.normalize(); };
       const aP = 90 + (q.t - 90) * pf, aC = q.t + (q.t - 90) * (1 - pf) * .35;
       uP = lean(aP); uC = lean(aC);
-      const pitch = m.sit ? -30 : q.ts < .97 ? 0 : Math.max(0, 82 - q.h[1]) * .62; // degrees forward, more the deeper he sits
+      const pitch = m.sit ? -38 : q.ts < .97 ? 0 : Math.max(0, 82 - q.h[1]) * .62; // degrees forward, more the deeper he sits
       if (pitch) { const ax = V3(1, 0, 0); uP.applyAxisAngle(ax, pitch * D2R); uC.applyAxisAngle(ax, pitch * (m.sit ? .55 : .8) * D2R); } uM = add(uP, uC, 1).normalize(); uH = dirAt(q.t + q.n); if (q.ts < .9) uH = add(uC, V3(0, 1, -.5), .9).normalize();
       fP = perp(F, uP); fC = perp(F, uC); fM = perp(F, uM);
     } else {
@@ -114,8 +114,8 @@ const Athlete = (() => {
     /* ---- balance: the weight goes over the foot that stands, that hip rides higher, shoulders turn against the hips ---- */
     const standing = m.roll || m.bike || m.sit ? 0 : ease(clamp01((uP.y - .3) / .45)), hold = k => q.pl?.[k] ? 1 : 1 / (1 + Math.pow(Math.max(0, s[k].e[1] - 7) / 5, 2));
     let side = 0;
-    if (standing && !front) {
-      const r = hold('l'), l = hold('l2'), on = (r - l) / (r + l + .15), quick = q.gait && q.gait < .5 ? .45 : 1, ob = on * (q.gait ? 4 * quick : -2.5) * D2R * standing; side = on * 5.5 * quick * standing;
+    if ((standing || m.one) && !front) {
+      const r = m.one ? +(m.one === 'l') : hold('l'), l = m.one ? 1 - r : hold('l2'), on = (r - l) / (r + l + .15), quick = q.gait && q.gait < .5 ? .45 : 1, ob = on * (q.gait ? 4 * quick : -2.5) * D2R * standing; side = on * (m.one ? 7 : 5.5) * quick * (m.one ? 1 : standing);
       uP.applyAxisAngle(fP, ob); uM.applyAxisAngle(fM, ob * .2); uC.applyAxisAngle(fC, -ob * .35);
       const turnP = clampA((s.l.j[0] - s.l2.j[0]) * .14, 6) * D2R * standing, free = !TWO[m.e] && !m.hip && !m.palm && !q.pl?.a && !q.pl?.a2, turnC = free ? clampA((s.a.e[0] - s.a2.e[0]) * .2, 12) * D2R * standing : -turnP * .6;
       if (!m.neck) { fP.applyAxisAngle(uP, turnP); fM.applyAxisAngle(uM, (turnP + turnC) * .4); fC.applyAxisAngle(uC, turnC); }
@@ -150,8 +150,8 @@ const Athlete = (() => {
       };
       if (pl && !m.roll) return { S, ...stand(pl), lp, dF, on: 1 };
       let ank = Array.isArray(lsp) ? V3(ll.e[0], ll.e[1], zf) : V3(hp.x + ll.e[0] - h2d[0], hp.y + ll.e[1] - h2d[1], zf), f = front ? (air?.from && air.to ? f2 : 0) : f2, toe, top, w = 0;
-      if (front) { if (m.sit) { ank.z = 46; ank.x = -sg * 11; } else if (!air || !(air.from && air.to)) { ank.z += (m.bk || 0) * clamp01((ll.e[1] - 6) / 10); if (ll.e[1] > 8) f = -28 * clamp01((ll.e[1] - 6) / 10); } }
-      if (m.roll) { ank.z = near ? 0 : 3; toe = add(V3(0, -.15, 1), V3(1, 0, 0), .1); top = V3(1, 0, 0); ank.y += near ? 7 : -1; const G = ik(hp, ank, L.c, L.d, lp); return { S, G, toe, top, ank: G.e, f: 0, over: -1, dF, lp }; }
+      if (front) { if (m.sit) { ank.z = 54; ank.y = 7.4; ank.x = -sg * 11; w = 1; } else if (!air || !(air.from && air.to)) { ank.z += (m.bk || 0) * clamp01((ll.e[1] - 6) / 10); if (ll.e[1] > 8) f = -28 * clamp01((ll.e[1] - 6) / 10); } }
+      if (m.roll) { ank.z = near ? 0 : 3; toe = add(V3(0, -.15, 1), V3(1, 0, 0), .1); top = V3(1, 0, 0); ank.y += near ? 9 : -1; const G = ik(hp, ank, L.c, L.d, lp); return { S, G, toe, top, ank: G.e, f: 0, over: -1, dF, lp }; }
       if (m.side && near) ank.z = 13;
       if (air) for (const [p, t] of [[air.from, air.t], [air.to, 1 - air.t]]) if (p && t < .24) { const g = stand(p), v = fade(t); ank.lerp(g.ank, v); f = turn(f, g.f, v); w = Math.max(w, v); } // it leaves and lands exactly where it stands
       if (Array.isArray(lsp) || air) { const v = sub(ank, hp), n = v.length(); ank = add(hp, v, soft(n, L.c + L.d - .1, 1.6) / n); }
@@ -190,13 +190,14 @@ const Athlete = (() => {
     const arm = {};
     for (const S of SIDE) {
       const right = S === 'R', sg = right ? 1 : -1, near = front ? !right : right, L = LEN[S], k = near ? 'a' : 'a2', out = R.clone().multiplyScalar(sg), lim = s[k], sh2 = near ? s.sR : s.sL, spec = q[k], sx = Math.abs(J.uparmL.x), pl = q.pl?.[k];
-      const sp0 = add(hub, rC, sg * sx), wide = val('hz', Array.isArray(spec) ? 18 : 21), az = val('az', 5), on3 = m.knee && !near;
+      const sp0 = add(hub, rC, sg * sx), wide = val('hz', Array.isArray(spec) ? 18 : 21), az = val('az' + S, val('az', 5)), on3 = m.knee && !near;
       const goal = sp => {
         if (on3) { const g = o.foot[near ? 'L' : 'R'] ?? legs[1], K3 = legs.find(x => x.S === 'L').G; return add(K3.j, UP, 7.5, sub(hipOf('L'), K3.j).normalize(), 7, out, -2); }
         if (pl) return V3(pl.x, pl.y, sg * (m.hz ?? 18));
         if (m.hip && !(front && spec.a !== undefined)) return add(hip, rP, sg * 16.5, uP, 11, fP, -3);
+        if (m.ears) { const c = k => V3().setFromMatrixColumn(B.head, k); return add(V3().setFromMatrixPosition(B.head), c(0), 4, c(1), -7, c(2), sg * 20); }
         if (m.ring) return V3(-sg * 25, 99, 5);
-        if (m.halo) return V3(lim.e[0], lim.e[1] + 4, -16 * Math.sin(time / m.d * 6.283) + 5);
+        if (m.halo) return V3(lim.e[0], lim.e[1] + 4, -21 * Math.sin(time / m.d * 6.283) + 7);
         if (m.deep) { const ph = Math.PI * (.12 + .8 * (1 - Math.cos(6.283 * time / m.d))), y = -47 * Math.cos(ph), z = 47 * Math.sin(ph); return add(sp, V3(-sg, 0, 0), 27, UP, y * (y > 0 ? 1.1 : .88), F, z * .88); }
         const e = Array.isArray(spec) ? V3(lim.e[0], lim.e[1], 0) : V3(sp.x + lim.e[0] - sh2[0], sp.y + lim.e[1] - sh2[1], 0);
         if (front) e.z = m.sit ? az : sp.z + az; else e.z = sg * wide + (Array.isArray(spec) ? 0 : sp0.z - sg * sx) * standing;
@@ -210,6 +211,8 @@ const Athlete = (() => {
       const poleOf = (sp, tg) => {
         if (m.orbit) { const u2 = Math.pow(sub(tg, sp).normalize().dot(uC), 2); return add(out.clone().multiplyScalar(u2 + .15), uC, u2 - 1); } // elbows hang, and point outwards overhead
         if (m.sit) return add(out, UP, -.8);
+        if (m.ears) return add(out, fC, .2);
+        if (m.halo) { const u = time / m.d * 6.283; return V3(-sg * .8, Math.sin(u), .7 * Math.max(0, Math.cos(u) * sg)); } // behind the head the elbows point up, before it down, and the arm that crosses goes in front
         if (ep) return ep;
         if (m.neck) return add(uC, fC, -.2).multiplyScalar(-1).addScaledVector(out, .3);
         if (m.hip) return front ? add(out, fC, -.35) : add(fP, out, -1.1).multiplyScalar(-1);
@@ -231,7 +234,7 @@ const Athlete = (() => {
     if (two) {
       const a = arm.L, b = arm.R, lat = m.sit || m.e === 'stickN' ? rC.clone() : R.clone(), raw = x => add(x.A.e, gripAt(x.S, x.fd, x.axis(x.fd) ?? x.out), 1);
       let c, d = lat, w, fixed = 0;
-      if (m.e === 'stickN') { c = add(hub, uC, 6, fC, -10.5); w = m.neck; fixed = 1; } else if (m.e === 'barH') { c = add(hip, fP, 17.5, uP, 2); w = m.gw ?? 27; fixed = 1; } else if (m.bars) { c = V3(47.5, 112.5, 0); w = 17; fixed = 1; } else if (m.e === 'rack') { c = V3(0, BAR, 0); w = m.gw; fixed = 1; }
+      if (m.e === 'stickN') { c = add(hub, uC, 6, fC, -10.5); w = m.neck; fixed = 1; } else if (m.e === 'barH') { c = add(hip, fP, 16.5, uP, 7); w = m.gw ?? 27; fixed = 1; } else if (m.bars) { c = V3(47.5, 112.5, 0); w = 17; fixed = 1; } else if (m.e === 'rack') { c = V3(0, BAR, 0); w = m.gw; fixed = 1; }
       else if (m.orbit) { const p = orbit(time / m.d), t = p.tilt * D2R; c = V3(p.x, p.y, p.z); w = m.gw; d = V3(-Math.cos(t), -Math.sin(t), 0); }
       else { const ga = raw(a), gb = raw(b); c = add(ga, gb, 1).multiplyScalar(.5); w = m.gw ?? (bar ? m.hz ?? 30 : 5); if (front && bar && !m.deep) d = sub(gb, ga).normalize(); if (!front) c.z = (sp0z(a, b)); else if (!m.sit && m.id.startsWith('kb') && !m.halo) c.x = m.cx ?? c.x; }
       for (let n = 0; n < 20; n++) {
@@ -314,7 +317,7 @@ const Athlete = (() => {
     key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -150, right: 150, top: 210, bottom: -90, near: 50, far: 700 }); key.shadow.bias = -.0012; key.shadow.normalBias = 1.2; key.shadow.radius = 5;
     scene.add(hemi, key, key.target, rim);
     const floor = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.ShadowMaterial({ opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-    const pic = (f, rep) => { const t = new T.TextureLoader().load(AV.tex[f]); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    const wait = [], pic = (f, rep) => { let t; wait.push(new Promise(ok => { t = new T.TextureLoader().load(AV.tex[f], ok, undefined, ok); })); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
     const KIND = { skin: { map: pic('skin.jpg'), roughness: .66 }, face: { map: pic('face.jpg'), roughness: .62 }, eye: { map: pic('eye.jpg'), roughness: .18 }, hair: { map: pic('hair.png'), roughness: .7, alphaTest: .34, side: T.DoubleSide },
       brow: { map: pic('brow.png'), roughness: .9, transparent: true, depthWrite: false, side: T.DoubleSide }, lash: { map: pic('lash.png'), roughness: .9, transparent: true, depthWrite: false, side: T.DoubleSide },
       beard: { map: pic('strand.png', true), roughness: .85, alphaTest: .36, vertexColors: true }, short: { side: T.DoubleSide }, top: { side: T.DoubleSide } };
@@ -345,7 +348,7 @@ const Athlete = (() => {
     part('bike_wheel').position.set(48, 36, 0);
 
     const at = (g, p, x, y) => { g.visible = true; const X = x.clone().normalize(), Y = perp(y, X), Zz = cross(X, Y); g.matrixAutoUpdate = false; g.matrix.makeBasis(X, Y, Zz).setPosition(p); };
-    const eyeTo = V3(), api = { awake: 0 }; // awake: no blinking, for a picture that is kept
+    const eyeTo = V3(), api = { awake: 0, ready: Promise.all(wait) }; // awake: no blinking, for a picture that is kept. ready: skin and hair are there
     function show(m0, time, glance = 0, live = 0) {
       pose3.life = performance.now() / 1000; pose3.glance = glance; const o = clip(m0, time) || (live && !in3(m0)._e && track(m0), pose3(m0, time)), blinkT = live && !api.awake ? (pose3.life % 3.7) / .16 : 9, blink = blinkT < 2 ? 1 - Math.abs(blinkT - 1) : 0;
       const m = o.m, gl = o.grip.L, gr = o.grip.R, front = m.v === 'f', n = gl.near ? gl : gr, mid = o.gear ? o.gear.c : add(gl.p, gr.p, 1).multiplyScalar(.5), lat = front ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -409,9 +412,9 @@ const Athlete = (() => {
       draw(m, time, turn = 0, pad = 1.1, shift = 0, keep) { cur = show(m, time, .5, 1); look(cur, turn, W / H, pad, shift, keep); gaze(); r.render(scene, cam); },
       thumb(m, time, out) { const w = out.width, h = out.height, k = r.getPixelRatio(); cur = show(m, time, .5); look(cur, 0, w / h, 1.06); gaze(); r.setScissorTest(true); r.setScissor(0, 0, w / k, h / k); r.setViewport(0, 0, w / k, h / k); r.render(scene, cam); r.setScissorTest(false); r.setViewport(0, 0, W, H);
         const g = out.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); },
-      canvas
+      canvas, scene // scene: for avatar/audit, which measures what is drawn
     });
   }
-  return { create, HELLO, CHEER, pose: pose3, clip };
+  return { create, HELLO, CHEER, pose: pose3, clip, inv }; // inv: for avatar/motion, which needs the skin bone by bone
 })();
 if (typeof module === 'object') module.exports = Athlete;

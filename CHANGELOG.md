@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Swapping a move goes straight on with the new one, also when the clock was paused.
+- The athlete appears at once as he is: the flat figure no longer flashes by while he loads. It still stands in where there is no 3D.
+- All moves were solved again with the shape of his real skin, and measured as they are drawn by a new [audit](avatar/audit/README.md).
+
+### Fixed
+
+- Bird dog lifted both hands in its first half. Lunges put the back foot down before the knee bends, not at the bottom.
+- Seated twist, hug, halo, bicycle, shoulder taps and cat-cow: hands and elbows go where the words say, and not through head, chest or legs.
+- Bodies that hovered over the mat or the bench, or sank into it. Hands on the hips that went in.
+- Step-ups, skater hops, squat jumps, burpees, pull-ups and single-leg moves that no one could have balanced.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

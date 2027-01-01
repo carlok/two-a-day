@@ -7,7 +7,7 @@ warnings.filterwarnings('ignore')
 I = json.load(open('intent.json')); SO3, SE3 = mink.SO3, mink.SE3
 GEARXML = '<body name="gear" pos="0 1 .5"><freejoint name="gear"/><inertial pos="0 0 0" mass="1" diaginertia=".01 .01 .01"/>{}</body>'
 
-TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=14, chest=25)} # both need, and train, more shoulder than most people have
+TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=12), 'chin-up': dict(arm=5, roll=.3)} # both need, and train, more shoulder than most people have
 class Anatomy(Limit):
     def __init__(s, H, more=0): s.more = more; s.H = H; m = H.model; s.dof = {k: m.jnt_dofadr[j] for k, j in H.jid.items()}; s.q = {k: m.jnt_qposadr[j] for k, j in H.jid.items()}
     def compute_qp_inequalities(s, cfg, dt):
@@ -47,7 +47,7 @@ def even(H, q, side):
 def se3(R, p): return SE3.from_rotation_and_translation(SO3.from_matrix(R), np.asarray(p))
 
 def solve(mv, sub=5, cycles=2, width=None):
-    F = mv['F']; n = len(F); two = F[0]['gear'] is not None and not mv['ring']; worn = {'stickN': 'chest', 'barH': 'pelvis'}.get(mv['e']); rod = mv['e'] in ('stick', 'stickN', 'bar', 'barH'); long = .64 if mv['e'].startswith('stick') else .6
+    F = mv['F']; n = len(F); two = F[0]['gear'] is not None and not mv['ring']; worn = {'stickN': 'chest', 'barH': 'pelvis'}.get(mv['e']); rod = mv['e'] in ('stick', 'stickN', 'bar', 'barH', 'rack'); long = .64 if mv['e'].startswith('stick') else .6
     sol, held = solids(mv); gx = GEARXML.format(sol or '<geom name="s_none" type="sphere" size=".001"/>') if two else ''
     room, near = furniture(mv); wx = None
     if worn: # the stick lies on his back, the bar on his hips: part of that body
@@ -63,7 +63,7 @@ def solve(mv, sub=5, cycles=2, width=None):
     ft = lambda b, p, o, k='body': mink.FrameTask(b, k, position_cost=p, orientation_cost=o, lm_damping=.02)
     bike = mv['bike']; T = {'pelvis': ft('pelvis', 30, 5), 'chest': ft('chest', 1, TUNE.get(mv['id'], {}).get('chest', 4)), 'head': ft('head', 0, 1.2)}
     for S in 'LR':
-        for b, p, o in (('foot', 8, 3), ('toe', 1, .5), ('shin', 2, 0), ('forearm', .8, 0), ('hand', 10, .25)): T[b + S] = ft(b + S, p, o)
+        for b, p, o in (('foot', 8, 3), ('toe', 1, .5), ('shin', 2, 0), ('forearm', TUNE.get(mv['id'], {}).get('arm', .8), 0), ('hand', 10, .25)): T[b + S] = ft(b + S, p, o)
         if two: T['grip' + S] = mink.RelativeFrameTask('grip' + S, 'site', 'gear', 'body', position_cost=120, orientation_cost=0, lm_damping=.02)
     if two and not worn: T['gear'] = ft('gear', TUNE.get(mv['id'], {}).get('gear', 9), 4)
     pc = np.full(m.nv, .06); tune = TUNE.get(mv['id'], {})
@@ -82,7 +82,7 @@ def solve(mv, sub=5, cycles=2, width=None):
             pl = f['hand'][S]; h = T['hand' + S]; hw = f['hw'][S] ** 2; h.set_position_cost(10 + 130 * hw if hw > .01 else 0 if two else 10); h.set_orientation_cost(12 * hw if hw > .01 else 0 if two or not mv['e'] or (mv['e'] in ('db1', 'kb') and S != f['near']) else 1.2); h.set_target(se3(*B['hand' + S]))
         if two and not worn:
             g = f['gear']; d = unit(np.array(g['d'])); up = Y if abs(d @ Y) < .9 else Z; T['gear'].set_target(se3(frame(d, up), np.array(g['c']) / 100))
-            if bike: T['gear'].set_position_cost(60)
+            if bike or mv['e'] == 'rack': T['gear'].set_position_cost(400 if mv['e'] == 'rack' else 60) # it stands on the floor
         if mv.get('cup'):
             g = f['gear']; d = unit(np.array(g['d'])); G0 = frame(d, Y if abs(d @ Y) < .9 else Z)
             for S in 'LR': al[S].set_target(se3(G0.T @ B['hand' + S][0], np.zeros(3))) # open hands keep their angle to what they press on

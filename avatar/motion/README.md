@@ -21,4 +21,4 @@ python3 bake.py solved.json $W/motion-data.js
 ```
 
 Two exceptions: `stick-pass`, taking a stick over the head to the lower back, is allowed 22 degrees more shoulder rotation
-than average, and `kb-halo` 14. The ranges are typical adult values, rounded, and not a medical model.
+than average, and `kb-halo` 12. The ranges are typical adult values, rounded, and not a medical model.

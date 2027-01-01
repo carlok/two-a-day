@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const src = fs.readFileSync(new URL('../app/src/main/assets/web/moves.js', import.meta.url), 'utf8');
 const { MOVES, poseAt, solve } = vm.runInNewContext(src + '\n;({ MOVES, poseAt, solve })');
-const GEAR = ['stick', 'dumbbell', 'kettlebell', 'bike', 'bench', 'barbell'];
+const GEAR = ['stick', 'dumbbell', 'kettlebell', 'bike', 'bench', 'barbell', 'rack'];
 const PARTS = ['legs', 'push', 'hinge', 'pull', 'core', 'cardio'];
 const bad = [], ids = new Set();
 

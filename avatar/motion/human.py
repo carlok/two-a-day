@@ -98,6 +98,7 @@ def solids(mv):
     """The gear of a move as solid shapes: what belongs to the shared gear, and what belongs to each hand."""
     e, g = mv['e'], ''
     if e in ('stick', 'stickN'): g = '<geom name="s_bar" type="capsule" fromto="-.64 0 0 .64 0 0" size=".014"/>'
+    if e == 'rack': g = '<geom name="s_bar" type="capsule" fromto="-.6 0 0 .6 0 0" size=".016"/>'
     if e in ('bar', 'barH'): g = '<geom name="s_bar" type="capsule" fromto="-.6 0 0 .6 0 0" size=".02"/>' + ''.join(f'<geom name="s_plate{S}" type="cylinder" fromto="{x - .03} 0 0 {x + .03} 0 0" size=".18"/>' for S, x in (('L', -.6), ('R', .6)))
     if e == 'kbm' and not mv['ring']: y = {'kb-halo': .16, 'kb-goblet': -.13}.get(mv['id'], -.16); g = f'<geom name="s_bell" type="sphere" pos="0 {y} 0" size=".09"/>'
     if e == 'kb' and mv['id'] == 'kb-deadlift': g = '<geom name="s_bell" type="sphere" pos="0 -.16 0" size=".09"/>'

@@ -12,7 +12,7 @@ const { THREE, MOVES, Athlete } = box, pose = Athlete.pose, V = THREE.Vector3, D
 const at = m => new V().setFromMatrixPosition(m), axis = (m, i) => new V().setFromMatrixColumn(m, i), angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * DEG;
 // Quick moves take off, land and change hands faster than strength moves do.
 const QUICK = new Set(['burpee', 'squat-jump', 'butt-kicks', 'high-knees', 'climbers', 'jacks', 'skaters', 'inchworm', 'taps']);
-const SHARED = new Set(['stick', 'bar', 'kba', 'dbm']), bad = [];
+const SHARED = new Set(['stick', 'bar', 'kba', 'dbm', 'rack']), bad = [];
 pose.life = 0;
 
 for (const m of [...MOVES, Athlete.HELLO, Athlete.CHEER]) {

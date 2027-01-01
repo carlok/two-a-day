@@ -3,11 +3,13 @@ package io.github.carlok.twoaday
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -164,6 +166,20 @@ class MainActivity : Activity() {
                 val now = window.decorView.systemUiVisibility
                 window.decorView.systemUiVisibility = if (dark) now or flag else now and flag.inv()
             }
+        }
+
+        /** Hands a text, and a PNG in base64 when there is one, to whichever app the user picks. */
+        @JavascriptInterface
+        fun share(text: String, png: String) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            if (png.isNotEmpty()) {
+                SharedPicture.file(this@MainActivity).writeBytes(Base64.decode(png, Base64.DEFAULT))
+                val uri = SharedPicture.uri(this@MainActivity)
+                send.setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+                send.clipData = ClipData.newRawUri(null, uri)
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread { startActivity(Intent.createChooser(send, null)) }
         }
 
         @JavascriptInterface

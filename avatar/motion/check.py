@@ -18,7 +18,7 @@ for mv in I['moves']:
         R = lambda b: d.xmat[H.bid[b]].reshape(3, 3)
         for S in 'LR':
             g, _ = shoulder_g(R('chest'), R('uparm' + S), S)
-            for k, v in zip(('reach', 'turned in', 'turned out'), g): note(f'shoulder{S} {k}', v, {'stick-pass': 24, 'kb-halo': 16}.get(mv['id'], 6))
+            for k, v in zip(('reach', 'turned in', 'turned out'), g): note(f'shoulder{S} {k}', v, {'stick-pass': 24, 'kb-halo': 14}.get(mv['id'], 6))
             g, _ = hip_g(R('pelvis'), R('thigh' + S), S, q[m.jnt_qposadr[H.jid['knee' + S]]] / D)
             for k, v in zip(('flex', 'back', 'out', 'in', 'turned out', 'turned in'), g): note(f'hip{S} {k}', v, 6)
         for a, b, x, y in PP:

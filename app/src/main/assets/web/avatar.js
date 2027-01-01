@@ -9,7 +9,7 @@ const Athlete = (() => {
 
   /* Depth notes per move. g grip: l overhand, L underhand, n neutral, b thumbs forward, u upright. hz hand width, fz foot width, fl elbow flare,
      palm flat hands, pt pelvis angle, yw chest turn, az hand depth (front views), cam [turn, height], cross bench turned across, k3 per-pose changes. */
-  const arms = { hz: 25 }, bb = { g: 'l', hz: 27 };
+  const arms = { hz: 25 }, bb = { g: 'l', hz: 27 }, rack = { g: 'l', cam: [40, 7] };
   const same = o => ({ a: o, a2: o }), GOB = [{ ...same(K(-90, 34)), fl: 32 }, { ...same(K(-92, 40)), fl: 22 }];
   const D3 = {
     'hip-circles': { fz: 1, hip: 1 }, 'hinge-drill': { hip: 1 }, 'reverse-lunge': { hip: 1 }, 'split-squat': { hip: 1 }, 'calf-raise': { hip: 1 }, bulgarian: { hip: 1, cross: -67 },
@@ -25,6 +25,7 @@ const Athlete = (() => {
     'db-triceps': { hz: 4, g: 'u' }, 'db-lateral': { g: 'b', az: 3 }, 'kb-press': { g: 'l', hz: 20 }, 'kb-halo': { halo: 1 },
     'superman-pull': { k3: [{ hz: 20 }, { hz: 29 }], fl: 78 }, 'reverse-plank': { palm: 1, hz: 21, k3: [{ pt: 100 }, { pt: 156 }] }, 'elbow-press': { hz: 27, k3: [{ pt: 180 }, { pt: 178 }] },
     'db-row': { ...arms, g: 'n' }, 'db-one-row': { g: 'n', hz: 19, palm: 3, side: -13 }, 'db-curl': { g: 'L', hz: 22 }, 'bb-curl': { g: 'L', hz: 22, cam: [62, 8] }, 'db-revfly': { g: 'b', az: 4 }, 'db-pullover': { hz: 4, g: 'u' }, renegade: { g: 'n', hz: 21, fz: 17 }, 'kb-row': { g: 'n', hz: 19, fz: 11, knee: 1 },
+    'dead-hang': { ...rack, gw: 26 }, 'scap-pull': { ...rack, gw: 26 }, 'chin-up': { ...rack, g: 'L', gw: 20 }, 'pull-up': { ...rack, gw: 31 }, 'hang-knees': { ...rack, gw: 25 },
     'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 27], t: 19 }, { h: [11, 15], t: 31 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
     hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: 11 }, { hz: 11 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
     'seated-twist': { sit: 1, k3: [{ yw: -38, az: 9 }, { yw: 0, az: 21 }, { yw: 38, az: 9 }] }, 'db-twist': { sit: 1, cup: 'ends', gw: 12.4, k3: [{ yw: -32, az: 20 }, { yw: 0, az: 30 }, { yw: 32, az: 20 }] }, 'bench-tucks': { palm: 1, hz: 20, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
@@ -87,7 +88,7 @@ const Athlete = (() => {
     pose3.life = keep; return m._e = out;
   }
   const along = (T, u) => { const x = ((u % 1 + 1) % 1) * NT, i = Math.floor(x) % NT; return T[i].clone().lerp(T[(i + 1) % NT], x - Math.floor(x)); };
-  const TWO = { stick: 1, bar: 1, kba: 1, kbm: 1, dbm: 1, stickN: 1, barH: 1 };
+  const TWO = { rack: 1, stick: 1, bar: 1, kba: 1, kbm: 1, dbm: 1, stickN: 1, barH: 1 };
   const clampA = (v, d) => Math.max(-d, Math.min(d, v)), fade = t => 1 - ease(clamp01(t / .24));
   function pose3(m0, time, dip = 0, pass = 0, raw = 0) {
     const m = in3(m0), q = poseAt(m, time); if (!pass && !raw && m._e) dip = along(m._e.dip, time / (m.d || 2.6)).x; q.t += dip; const s = solve(q, m.v), front = m.v === 'f', o = { m, q, bones: {}, grip: {}, open: {}, foot: {} };
@@ -226,11 +227,11 @@ const Athlete = (() => {
       if (m.wave && !near) o.hipHand = 1;
     }
     const gripAt = (S, hd, g) => G[S].grip.clone().applyMatrix4(inv['hand' + S]).applyMatrix4(frame(V3(), hd, g)); // from wrist to the middle of the grip
-    const bar = m.e === 'stick' || m.e === 'bar' || m.e === 'stickN' || m.e === 'barH' || m.bars, two = m.ring ? 0 : TWO[m.e] || m.bars || m.two;
+    const bar = m.e === 'stick' || m.e === 'bar' || m.e === 'stickN' || m.e === 'barH' || m.e === 'rack' || m.bars, two = m.ring ? 0 : TWO[m.e] || m.bars || m.two;
     if (two) {
       const a = arm.L, b = arm.R, lat = m.sit || m.e === 'stickN' ? rC.clone() : R.clone(), raw = x => add(x.A.e, gripAt(x.S, x.fd, x.axis(x.fd) ?? x.out), 1);
       let c, d = lat, w, fixed = 0;
-      if (m.e === 'stickN') { c = add(hub, uC, 6, fC, -10.5); w = m.neck; fixed = 1; } else if (m.e === 'barH') { c = add(hip, fP, 17.5, uP, 2); w = m.gw ?? 27; fixed = 1; } else if (m.bars) { c = V3(47.5, 112.5, 0); w = 17; fixed = 1; }
+      if (m.e === 'stickN') { c = add(hub, uC, 6, fC, -10.5); w = m.neck; fixed = 1; } else if (m.e === 'barH') { c = add(hip, fP, 17.5, uP, 2); w = m.gw ?? 27; fixed = 1; } else if (m.bars) { c = V3(47.5, 112.5, 0); w = 17; fixed = 1; } else if (m.e === 'rack') { c = V3(0, BAR, 0); w = m.gw; fixed = 1; }
       else if (m.orbit) { const p = orbit(time / m.d), t = p.tilt * D2R; c = V3(p.x, p.y, p.z); w = m.gw; d = V3(-Math.cos(t), -Math.sin(t), 0); }
       else { const ga = raw(a), gb = raw(b); c = add(ga, gb, 1).multiplyScalar(.5); w = m.gw ?? (bar ? m.hz ?? 30 : 5); if (front && bar && !m.deep) d = sub(gb, ga).normalize(); if (!front) c.z = (sp0z(a, b)); else if (!m.sit && m.id.startsWith('kb') && !m.halo) c.x = m.cx ?? c.x; }
       for (let n = 0; n < 20; n++) {
@@ -339,14 +340,14 @@ const Athlete = (() => {
     const GEO = Object.fromEntries(Object.entries(AV.gear).map(([k, d]) => [k, geo(d)]));
     const SLOT = { eq: 'eq', eqd: 'eqd', metal: 'metal', stripe: 'stripe', prop: 'prop', propd: 'propd', saddle: 'propd', bars: 'metal', screen: 'propd', wheel: 'eq', crank: 'metal', pedal: 'propd' };
     const make = name => { const g = new T.Group(); for (const k in GEO) if (k.startsWith(name + '_')) { const me = new T.Mesh(GEO[k], mat(SLOT[k.slice(name.length + 1)])); me.castShadow = me.receiveShadow = true; me.name = k; g.add(me); } g.visible = false; scene.add(g); return g; };
-    const K = { dbL: make('dumbbell'), dbR: make('dumbbell'), kettlebell: make('kettlebell'), stick: make('stick'), barbell: make('barbell'), bench: make('bench'), mat: make('mat'), bike: make('bike') };
+    const K = { dbL: make('dumbbell'), dbR: make('dumbbell'), kettlebell: make('kettlebell'), stick: make('stick'), barbell: make('barbell'), bench: make('bench'), mat: make('mat'), bike: make('bike'), rack: make('rack') };
     const pedal2 = new T.Mesh(GEO.bike_pedal, mat('propd')); K.bike.add(pedal2); const part = n => K.bike.children.find(c => c.name === n);
     part('bike_wheel').position.set(48, 36, 0);
 
     const at = (g, p, x, y) => { g.visible = true; const X = x.clone().normalize(), Y = perp(y, X), Zz = cross(X, Y); g.matrixAutoUpdate = false; g.matrix.makeBasis(X, Y, Zz).setPosition(p); };
-    const eyeTo = V3();
+    const eyeTo = V3(), api = { awake: 0 }; // awake: no blinking, for a picture that is kept
     function show(m0, time, glance = 0, live = 0) {
-      pose3.life = performance.now() / 1000; pose3.glance = glance; const o = clip(m0, time) || (live && !in3(m0)._e && track(m0), pose3(m0, time)), blinkT = (pose3.life % 3.7) / .16, blink = blinkT < 2 ? 1 - Math.abs(blinkT - 1) : 0;
+      pose3.life = performance.now() / 1000; pose3.glance = glance; const o = clip(m0, time) || (live && !in3(m0)._e && track(m0), pose3(m0, time)), blinkT = live && !api.awake ? (pose3.life % 3.7) / .16 : 9, blink = blinkT < 2 ? 1 - Math.abs(blinkT - 1) : 0;
       const m = o.m, gl = o.grip.L, gr = o.grip.R, front = m.v === 'f', n = gl.near ? gl : gr, mid = o.gear ? o.gear.c : add(gl.p, gr.p, 1).multiplyScalar(.5), lat = front ? V3(1, 0, 0) : V3(0, 0, 1);
       names.forEach((b, i) => { bones[i].matrix.copy(o.bones[b]); bones[i].matrixWorldNeedsUpdate = true; });
       head.matrix.multiplyMatrices(o.bones.head, inv.head); head.matrixWorldNeedsUpdate = true;
@@ -364,6 +365,7 @@ const Athlete = (() => {
         case 'kba': at(K.kettlebell, mid, lat, add(gl.d, gr.d, 1).negate()); break;
         case 'kbm': at(K.kettlebell, m.gob ? add(mid, UP, 3) : mid, lat, m.halo ? down : UP); break;
         case 'stick': case 'bar': at(m.e === 'bar' ? K.barbell : K.stick, mid, o.gear.d, UP); break;
+        case 'rack': at(K.rack, V3(0, BAR, 0), lat, UP); break;
         case 'stickN': at(K.stick, mid, o.gear.d, o.uC); break;
         case 'barH': at(K.barbell, mid, lat, UP); break;
       }
@@ -379,6 +381,7 @@ const Athlete = (() => {
         if (o.gear && m.e?.startsWith('stick')) for (const z of [64, -64]) put(add(o.gear.c, o.gear.d, z), 4);
         if (m.e === 'bar') for (const z of [66, -66]) put(add(add(o.grip.L.p, o.grip.R.p, 1).multiplyScalar(.5), sub(o.grip.R.p, o.grip.L.p).normalize(), z), 15); }
       if (m0.bench) { const c = D3[m0.id]?.cross, x = c ?? (m0.bench[0] + m0.bench[1]) / 2; for (const z of [-50, 50]) put(c === undefined ? V3(x + z, 18, 0) : V3(x, 18, z), 16); }
+      if (m0.e === 'rack') for (const z of [-69, 69]) for (const y of [3, BAR]) put(V3(0, y, z), 6);
       if (m0.bike) for (const x of [-38, 62]) put(V3(x, 6, 0), 12);
       return FIT[m0.id] = P3;
     }
@@ -395,14 +398,14 @@ const Athlete = (() => {
       for (const e of eyes) e.rotation.set(-Math.max(-.22, Math.min(.22, x)) * k, Math.max(-.42, Math.min(.42, y)) * k, 0);
     }
     let cur = null, W = 0, H = 0;
-    return {
+    return Object.assign(api, {
       palette(p) { for (const k in p) if (k[0] !== '_') mat(k).color.set(p[k]); hemi.color.set(p._sky); hemi.groundColor.set(p._ground); key.color.set(p._key); rim.color.set(p._rim); floor.material.color.set(p._shadow); floor.material.opacity = p._shade; mat('metal').metalness = .35; mat('metal').roughness = .45;  mat('eq').roughness = .5; },
       size(w, h, dpr) { if (w === W && h === H) return; W = w; H = h; r.setPixelRatio(dpr); r.setSize(w, h, false); },
       draw(m, time, turn = 0, pad = 1.1, shift = 0) { cur = show(m, time, .5, 1); look(cur, turn, W / H, pad, shift); gaze(); r.render(scene, cam); },
       thumb(m, time, out) { const w = out.width, h = out.height, k = r.getPixelRatio(); cur = show(m, time, .5); look(cur, 0, w / h, 1.06); gaze(); r.setScissorTest(true); r.setScissor(0, 0, w / k, h / k); r.setViewport(0, 0, w / k, h / k); r.render(scene, cam); r.setScissorTest(false); r.setViewport(0, 0, W, H);
         const g = out.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); },
       canvas
-    };
+    });
   }
   return { create, HELLO, CHEER, pose: pose3, clip };
 })();

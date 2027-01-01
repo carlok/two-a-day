@@ -42,6 +42,7 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
 #app.hold #clock{opacity:.45}
 #bar i{position:relative;overflow:hidden}#bar i b{position:absolute;inset:0;background:var(--on);transform-origin:0 0}
 #end{min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;background:color-mix(in srgb,var(--on) 12%,transparent)}
+#menub{width:48px;height:48px;margin:-4px -8px 0 0;display:grid;place-items:center;border-radius:10px}#menub svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .cap{position:absolute;z-index:1;inset:auto 20px 10px;margin:0;display:flex;flex-wrap:wrap;gap:0 12px;font-weight:600;font-size:15px;pointer-events:none}.cap span:last-child{font-weight:500}
 #bar{position:absolute;z-index:2;inset:var(--sat,0px) 0 auto;height:6px;display:flex;gap:2px}#bar i{flex:1;background:color-mix(in srgb,var(--on) 22%,transparent)}#bar i.d{background:var(--on)}#bar i.g{margin-left:6px}
 @media(min-width:900px){#app,#app[data-view=go]{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}.stage{grid-row:1/3}.stage>.pic{inset:12% 0 8%}}
@@ -50,7 +51,7 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
 <section class="stage" aria-label="Exercise animation">
   <div id="bar" hidden></div>
   <div class="pic" id="pic"><svg id="fig" class="f" viewBox="-150 -216 300 232" role="img" aria-label=""></svg></div>
-  <div class="top"><div><h1 id="title">Morning</h1><p id="sub"></p><p id="clock" role="timer" hidden></p><p id="phase" hidden></p></div><button id="end" hidden>End</button></div>
+  <div class="top"><div><h1 id="title">Morning</h1><p id="sub"></p><p id="clock" role="timer" hidden></p><p id="phase" hidden></p></div><button id="end" hidden>End</button><button id="menub" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <p class="cap"><span id="cap"></span><span id="hint"></span></p>
 </section>
 
@@ -110,7 +111,6 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
   <p class="note" id="weeknote"></p>
   <p style="margin:18px 0 0"><button class="btn" id="openlib" style="width:100%"></button></p>
   <p class="note">The figure gives you the idea of each move, not a measured lesson. It is no coach and no doctor: go only as far as feels right for you, and stop if something hurts.</p>
-  <p class="note" id="credits">© 2027 <a href="https://carlo.perassi.com">Carlo Perassi</a>. Free software, GPL-3.0-or-later: <a href="https://github.com/carlok/two-a-day">source code</a>. The athlete comes from MakeHuman (CC0), his beard is home-grown. Gear and shoes were modelled in Sculta. His movements were solved with MuJoCo and mink. 3D by three.js, type is Barlow.<span id="ver"></span></p>
 </div>
 
 <style>
@@ -133,7 +133,7 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
 <footer class="foot">
   <div id="readyFoot"><button class="btn go" id="start">Start</button></div>
   <div id="goFoot" hidden><button class="btn sq" id="back" aria-label="Back to the previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn" id="skip">Skip</button><button class="btn sq" id="nextb" aria-label="On to the next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn go" id="run">Pause</button></div>
-  <div id="doneFoot" hidden><button class="btn" id="more">5 more</button><button class="btn go" id="close">Close</button></div>
+  <div id="doneFoot" hidden><button class="btn" id="more">5 more</button><button class="btn" id="dshare">Share</button><button class="btn go" id="close">Close</button></div>
 </footer>
 </div>
 
@@ -144,37 +144,68 @@ dialog::backdrop{background:#170a24b0}
 #ppic{background:var(--stage);height:min(320px,42vh);position:relative}
 #peek .tx{padding:18px 20px 20px}#peek h3{font-size:34px}
 #peek .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#peek .row .btn{flex:1 1 140px}
-#lib{height:100%}#lib[open]{display:flex;flex-direction:column}
-#lib .hd{margin:0;padding:calc(12px + var(--sat,0px)) 12px 4px 20px}#lib h2{font-size:30px}
+.full{height:100%}.full[open]{display:flex;flex-direction:column}
+.full .hd{margin:0;padding:calc(12px + var(--sat,0px)) 12px 4px 20px}.full .hd h2{font-size:30px}.full .body{overflow-y:auto;flex:1;padding:4px 20px calc(28px + var(--sab,0px))}
 #q{width:100%;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
 #libgear{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:10px 20px}#libgear button{flex:none}
+.rows{list-style:none;margin:0 0 30px;padding:0}.rows li{border-bottom:1px solid var(--line)}.rows a,.rows button{display:block;width:100%;text-align:left;padding:13px 0;min-height:60px;color:inherit;text-decoration:none;font-weight:600;font-size:18px;line-height:1.25}.rows small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.cred{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px}.cred dt{color:var(--soft)}.cred dd{margin:0}.cred a{color:var(--hot);font-weight:500}
+.send{display:flex;gap:10px;padding:10px 20px calc(12px + var(--sab,env(safe-area-inset-bottom,0px)));border-top:1px solid var(--line)}.send .btn{flex:1;padding:0 12px}
+#card{display:block;width:min(100%,calc((100vh - 330px)*.8));min-width:200px;height:auto;margin:14px auto 0;border-radius:10px}
+#qr{background:#fff;color:#2b1640;width:min(250px,64vw);margin:18px auto 14px;border-radius:10px;padding:6px}#qr svg{display:block;width:100%;fill:currentColor}
+#said{min-height:1.5em;text-align:center}
 #liblist{overflow-y:auto;flex:1;padding:0 20px calc(24px + var(--sab,0px))}
 </style>
 <dialog id="peek" aria-labelledby="pname"><div class="pic" id="ppic" style="inset:auto"></div>
 <div class="tx"><h3 id="pname"></h3><div class="tags" id="ptags"></div><div class="cues" id="pcues"></div>
 <div class="row"><button class="btn" id="pswap">Swap it</button><button class="btn" id="pban"></button><button class="btn go" id="pclose">Close</button></div></div></dialog>
 
-<dialog id="lib" aria-labelledby="libh"><div class="hd"><h2 id="libh">All moves</h2><button class="ic" id="libclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<dialog id="lib" class="full" aria-labelledby="libh"><div class="hd"><h2 id="libh">All moves</h2><button class="ic" id="libclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div style="padding:4px 20px 0"><input id="q" type="search" placeholder="Search a move or a muscle" aria-label="Search moves"></div>
 <div class="chips" id="libgear" role="group" aria-label="Filter by gear"></div>
 <ul class="list" id="liblist"></ul></dialog>
+
+<dialog id="menu" class="full" aria-labelledby="menuh"><div class="hd"><h2 id="menuh">Two a day</h2><button class="ic" data-shut="menu" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<div class="body"><ul class="rows">
+<li><button data-share="app">Share the app<small>A code to scan, or a link to send</small></button></li>
+<li><button data-share="me">Share your results<small>A picture of today or of your week</small></button></li>
+<li><button id="menulib">All moves<small>Look them up, switch off the ones you never want</small></button></li>
+<li><a href="https://carlok.github.io/two-a-day/" target="_blank" rel="noopener">Website<small>carlok.github.io/two-a-day</small></a></li>
+<li><a href="https://github.com/carlok/two-a-day/issues" target="_blank" rel="noopener">Report a problem<small>Or ask for a move that is missing</small></a></li></ul>
+<h2>Credits</h2>
+<dl class="cred"><dt>Made by</dt><dd><a href="https://carlo.perassi.com" target="_blank" rel="noopener">Carlo Perassi</a>, with Claude</dd>
+<dt>Athlete</dt><dd><a href="https://github.com/makehumancommunity/makehuman" target="_blank" rel="noopener">MakeHuman</a> (CC0). The beard is home-grown.</dd>
+<dt>Gear, shoes</dt><dd>Modelled in <a href="https://github.com/wrong-nebula/sculta" target="_blank" rel="noopener">Sculta</a></dd>
+<dt>Movement</dt><dd>Solved with <a href="https://mujoco.org" target="_blank" rel="noopener">MuJoCo</a> and <a href="https://github.com/kevinzakka/mink" target="_blank" rel="noopener">mink</a></dd>
+<dt>3D</dt><dd><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a></dd>
+<dt>Type</dt><dd><a href="https://github.com/jpt/barlow" target="_blank" rel="noopener">Barlow</a>, by Jeremy Tribby</dd>
+<dt>Licence</dt><dd>Free software, GPL-3.0-or-later. <a href="https://github.com/carlok/two-a-day" target="_blank" rel="noopener">Source code</a></dd>
+<dt id="verh" hidden>Version</dt><dd id="ver" hidden></dd></dl></div></dialog>
+
+<dialog id="share" class="full" aria-labelledby="shareh"><div class="hd"><h2 id="shareh">Share</h2><button class="ic" data-shut="share" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<div class="body"><div class="seg" id="what" role="group" aria-label="What to share"></div>
+<div id="shapp"><div id="qr"><svg viewBox="-3 -3 35 35" role="img" aria-label="QR code of the page" shape-rendering="crispEdges"><path d="M0 0h7v1h-7zM9 0h1v1h-1zM12 0h3v1h-3zM16 0h4v1h-4zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM14 1h2v1h-2zM17 1h1v1h-1zM19 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h2v1h-2zM13 2h2v1h-2zM16 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h3v1h-3zM13 3h3v1h-3zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h5v1h-5zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM13 5h1v1h-1zM15 5h2v1h-2zM18 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h2v1h-2zM16 7h3v1h-3zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM11 8h1v1h-1zM14 8h5v1h-5zM20 8h1v1h-1zM24 8h1v1h-1zM27 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM20 9h3v1h-3zM25 9h1v1h-1zM28 9h1v1h-1zM0 10h8v1h-8zM11 10h3v1h-3zM17 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM26 10h3v1h-3zM0 11h1v1h-1zM4 11h2v1h-2zM8 11h2v1h-2zM11 11h1v1h-1zM15 11h1v1h-1zM17 11h4v1h-4zM22 11h1v1h-1zM24 11h1v1h-1zM27 11h1v1h-1zM0 12h1v1h-1zM2 12h2v1h-2zM5 12h2v1h-2zM8 12h4v1h-4zM15 12h1v1h-1zM17 12h1v1h-1zM21 12h2v1h-2zM25 12h1v1h-1zM27 12h2v1h-2zM2 13h4v1h-4zM7 13h2v1h-2zM10 13h1v1h-1zM13 13h1v1h-1zM16 13h3v1h-3zM20 13h3v1h-3zM25 13h1v1h-1zM28 13h1v1h-1zM4 14h3v1h-3zM9 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM20 14h1v1h-1zM25 14h1v1h-1zM27 14h2v1h-2zM0 15h2v1h-2zM9 15h1v1h-1zM12 15h4v1h-4zM17 15h1v1h-1zM19 15h1v1h-1zM22 15h2v1h-2zM25 15h1v1h-1zM27 15h1v1h-1zM6 16h2v1h-2zM9 16h1v1h-1zM14 16h1v1h-1zM16 16h2v1h-2zM19 16h2v1h-2zM22 16h2v1h-2zM25 16h1v1h-1zM27 16h2v1h-2zM2 17h2v1h-2zM5 17h1v1h-1zM8 17h1v1h-1zM10 17h3v1h-3zM14 17h1v1h-1zM16 17h3v1h-3zM20 17h3v1h-3zM25 17h2v1h-2zM28 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM5 18h5v1h-5zM13 18h1v1h-1zM16 18h2v1h-2zM20 18h2v1h-2zM23 18h2v1h-2zM27 18h2v1h-2zM1 19h4v1h-4zM9 19h1v1h-1zM11 19h1v1h-1zM15 19h9v1h-9zM25 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM2 20h2v1h-2zM6 20h1v1h-1zM11 20h1v1h-1zM16 20h2v1h-2zM20 20h5v1h-5zM8 21h2v1h-2zM12 21h2v1h-2zM16 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h3v1h-3zM0 22h7v1h-7zM10 22h1v1h-1zM14 22h1v1h-1zM17 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM13 23h6v1h-6zM20 23h1v1h-1zM24 23h2v1h-2zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM12 24h1v1h-1zM14 24h5v1h-5zM20 24h5v1h-5zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM10 25h2v1h-2zM13 25h2v1h-2zM23 25h2v1h-2zM26 25h3v1h-3zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h3v1h-3zM12 26h2v1h-2zM23 26h3v1h-3zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h2v1h-2zM15 27h1v1h-1zM17 27h4v1h-4zM24 27h1v1h-1zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM13 28h2v1h-2zM16 28h2v1h-2zM19 28h3v1h-3zM24 28h1v1h-1zM27 28h2v1h-2z"/></svg></div><p style="text-align:center;margin:0">Let someone next to you scan it,<br>or send the link.</p></div>
+<div id="shme"><canvas id="card" width="1080" height="1350" role="img"></canvas>
+<div class="chips" id="span" role="group" aria-label="Which results" style="justify-content:center"></div><p class="note" id="nores" hidden>No results yet. Finish a session, and its picture is made here.</p></div>
+<p class="note" id="said" role="status"></p></div>
+<div class="send"><button class="btn" id="copy">Copy link</button><button class="btn" id="save">Save picture</button><button class="btn go" id="send">Send</button></div></dialog>
 
 <script src="moves.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const GEAR = { stick: 'Stick', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', bike: 'Cyclette', bench: 'Bench', barbell: 'Barbell' };
+const GEAR = { stick: 'Stick', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', bike: 'Cyclette', bench: 'Bench', barbell: 'Barbell', rack: 'Pull-up bar' };
 const PLACES = { home: 'Home', gym: 'Bench press', none: 'No gear' };
 const SLOT = { am: 'Morning', pm: 'Evening' };
 const SORE = { neck: 'Neck', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', back: 'Lower back', hip: 'Hip', knee: 'Knee', ankle: 'Ankle' };
 // Which moves load which spot. Anything not listed is gentle on all of them.
 const LOADS = {
   neck: 'neck-tilts stick-twist stick-morning stick-lunge bicycle hollow flutter superman-pull swimmers kb-halo hip-thrust bb-thrust glute-bridge single-bridge stick-situp pike bb-press db-press',
-  shoulder: 'arm-circles worlds-greatest inchworm squat-reach stick-pass stick-around stick-side stick-kayak stick-twist stick-overhead kb-swing push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps db-lateral kb-press kb-halo stick-press bb-bench bb-close bb-press superman-pull swimmers reverse-plank db-revfly db-pullover renegade kb-highpull side-plank taps bench-tucks kb-windmill stick-situp jacks climbers burpee boxing db-thruster db-curlpress side-bends',
-  elbow: 'push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps kb-press bb-bench bb-close bb-press db-row db-one-row db-curl renegade kb-row kb-highpull bb-row bb-curl burpee boxing db-thruster db-curlpress elbow-press stick-press',
-  wrist: 'cat-cow inchworm worlds-greatest push-up pike plank-up incline-push decline-push dips bird-dog taps climbers burpee reverse-plank renegade bench-tucks kb-swing kb-highpull bb-curl bb-bench bb-close bb-press',
+  shoulder: 'arm-circles worlds-greatest inchworm squat-reach stick-pass stick-around stick-side stick-kayak stick-twist stick-overhead kb-swing push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps db-lateral kb-press kb-halo stick-press bb-bench bb-close bb-press superman-pull swimmers reverse-plank db-revfly db-pullover renegade kb-highpull side-plank taps bench-tucks kb-windmill stick-situp jacks climbers burpee boxing db-thruster db-curlpress side-bends dead-hang scap-pull chin-up pull-up hang-knees',
+  elbow: 'push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps kb-press bb-bench bb-close bb-press db-row db-one-row db-curl renegade kb-row kb-highpull bb-row bb-curl burpee boxing db-thruster db-curlpress elbow-press stick-press chin-up pull-up',
+  wrist: 'cat-cow inchworm worlds-greatest push-up pike plank-up incline-push decline-push dips bird-dog taps climbers burpee reverse-plank renegade bench-tucks kb-swing kb-highpull bb-curl bb-bench bb-close bb-press dead-hang scap-pull chin-up pull-up hang-knees',
   back: 'inchworm toe-sky stick-morning hinge-drill single-hinge db-rdl kb-swing kb-deadlift bb-rdl bb-thrust superman-pull swimmers db-row db-revfly kb-row kb-highpull bb-row leg-raise hollow flutter bicycle seated-twist db-twist stick-situp bench-tucks kb-windmill burpee renegade bb-press hip-circles',
-  hip: 'hip-circles leg-swings worlds-greatest side-lunge reverse-lunge split-squat db-lunge stick-lunge bulgarian step-up db-step-up kb-sumo kb-highpull single-hinge hip-thrust bb-thrust leg-raise flutter climbers high-knees skaters kb-march farmer burpee kb-swing',
+  hip: 'hip-circles leg-swings worlds-greatest side-lunge reverse-lunge split-squat db-lunge stick-lunge bulgarian step-up db-step-up kb-sumo kb-highpull single-hinge hip-thrust bb-thrust leg-raise flutter climbers high-knees skaters kb-march farmer burpee kb-swing hang-knees',
   knee: 'squat-reach worlds-greatest squat reverse-lunge split-squat side-lunge db-goblet db-lunge db-step-up step-up bulgarian kb-goblet kb-sumo stick-overhead stick-lunge jacks high-knees butt-kicks burpee skaters squat-jump bike-sprint bike-climb db-thruster kb-highpull cat-cow bird-dog db-one-row climbers',
   ankle: 'calf-raise side-lunge reverse-lunge split-squat bulgarian step-up db-step-up db-lunge stick-lunge jacks high-knees butt-kicks burpee skaters squat-jump climbers inchworm squat-reach kb-march farmer march'
 };
@@ -195,14 +226,16 @@ const day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1)
 const moves = n => n + (n === 1 ? ' move' : ' moves');
 
 /* ---------- what is remembered ---------- */
-const cleanPrefs = p => ({
+const BASE = { warm: 5, main: 15, work: 50, rest: 10 }, WAS = { warm: 7, main: 20, work: 50, rest: 10 }; // the defaults, and the ones of the first version
+const cleanPrefs = p => { if (p && !p.v && Object.keys(WAS).every(k => p[k] === WAS[k])) p = { ...p, ...BASE }; return {
+  v: 2,
   place: PLACES[p?.place] ? p.place : 'home',
   home: Array.isArray(p?.home) ? p.home.filter(g => GEAR[g]) : ['stick', 'dumbbell', 'kettlebell', 'bike', 'bench'],
   gym: Array.isArray(p?.gym) ? p.gym.filter(g => GEAR[g]) : ['bench', 'barbell'],
-  warm: num(p?.warm ?? 7, 0, 15, 7), main: num(p?.main ?? 20, 1, 60, 20), work: num(p?.work ?? 50, 10, 300, 50), rest: num(p?.rest ?? 10, 0, 120, 10), quiet: !!p?.quiet, sound: p?.sound !== false,
+  warm: num(p?.warm ?? BASE.warm, 0, 15, BASE.warm), main: num(p?.main ?? BASE.main, 1, 60, BASE.main), work: num(p?.work ?? BASE.work, 10, 300, BASE.work), rest: num(p?.rest ?? BASE.rest, 0, 120, BASE.rest), quiet: !!p?.quiet, sound: p?.sound !== false,
   sore: Array.isArray(p?.sore) ? p.sore.filter(k => SORE[k]) : [],
   ban: Array.isArray(p?.ban) ? p.ban.filter(i => BY[i]) : [], t: Number(p?.t) || 0
-});
+}; };
 const cleanLog = e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && SLOT[e.s] ? { d: e.d, s: e.s, n: num(e.n, 0, 999, 0), sec: num(e.sec ?? 0, 0, 86400, 0), hand: !!e.hand, moves: (Array.isArray(e.moves) ? e.moves : []).filter(i => BY[i]), t: Number(e.t) || 0 } : null;
 let prefs, first, log = {}, S, view = 'ready', note = null, peek = null, libGear = '', synced = false;
 const remote = { pref: null, logs: null, q: {} };
@@ -369,7 +402,7 @@ function drawDone() {
 function render() {
   const slot = document.body.dataset.slot !== S.slot; document.body.dataset.slot = S.slot; $('app').dataset.view = view;
   for (const v of ['ready', 'go', 'done']) { $(v).hidden = view !== v; $(v + 'Foot').hidden = view !== v; }
-  $('end').hidden = $('bar').hidden = $('clock').hidden = $('phase').hidden = view !== 'go'; $('app').classList.remove('hold');
+  $('menub').hidden = view === 'go'; $('end').hidden = $('bar').hidden = $('clock').hidden = $('phase').hidden = view !== 'go'; $('app').classList.remove('hold');
   if (slot) dress(); Host?.slot(S.slot);
   if (view === 'ready') { $('title').textContent = SLOT[S.slot]; drawReady(); } else if (view === 'go') drawGo(); else drawDone();
   clock = 0; turn = 0; shown = ''; playing = !calm.matches; paint(); keep();
@@ -496,9 +529,72 @@ function drawLib() {
   wantThumbs();
 }
 
+/* ---------- sharing: the app, or a picture of your results ---------- */
+const PAGE = 'https://carlok.github.io/two-a-day/', PART = { am: 'this morning', pm: 'this evening' };
+let what = 'app', span = 'today', pose = 0, files = null;
+const today = () => ['am', 'pm'].map(s => log[day() + '-' + s]).filter(e => e?.n > 0).sort((a, b) => b.t - a.t)[0];
+const week = () => [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); return { x, am: log[day(x) + '-am'], pm: log[day(x) + '-pm'] }; });
+const mins = e => e?.n > 0 && e.sec ? Math.max(1, Math.round(e.sec / 60)) : 0, much = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function results() { // what the picture and the message say
+  const e = today(), W = week(), done = W.flatMap(d => [d.am, d.pm]).filter(x => x?.n > 0), m = done.reduce((a, x) => a + mins(x), 0);
+  if (span === 'today' && e) { const hand = e.hand || !mins(e); return { slot: e.s, big: hand ? 'Done' : String(mins(e)), unit: hand ? '' : 'min', line: hand ? `One session ${PART[e.s]}` : `${moves(e.n)} ${PART[e.s]}`, ids: e.moves, text: hand ? `One session done ${PART[e.s]}, with Two a day.` : `${much(mins(e), 'minute')}, ${moves(e.n)} ${PART[e.s]}, with Two a day.` }; }
+  if (done.length) return { slot: S.slot, week: W, big: String(done.length), unit: 'of 14', line: m ? `sessions in seven days, ${much(m, 'minute')}` : 'sessions in seven days', ids: done.flatMap(x => x.moves), text: `${much(done.length, 'session')} in seven days${m ? ', ' + much(m, 'minute') : ''}, with Two a day.` };
+  return null;
+}
+const Athlete_ = () => Body && Athlete.CHEER;
+function drawCard(R) {
+  const c = $('card'), g = c.getContext('2d'), am = R.slot === 'am', on = am ? '#2b1640' : '#fff', F = (w, n, f = 'Barlow Condensed') => g.font = `${w} ${n}px "${f}",sans-serif`;
+  g.fillStyle = am ? '#ffb938' : '#3b2170'; g.fillRect(0, 0, 1080, 1350); g.textBaseline = 'alphabetic';
+  const y = R.week ? 1120 : 1232, kinds = [Athlete_(), ...new Set(R.ids)].map(m => m?.id ? m : BY[m]).filter(Boolean), m = kinds[pose % kinds.length], big = () => { let n = 560; do F(700, n); while (g.measureText(R.big).width > 760 && (n -= 20)); };
+  g.fillStyle = on; big(); g.fillText(R.big, 46, 500); F(700, 118); g.fillText(R.unit, 56, 630);
+  if (Body && m) { // he stands in front of the number, on the line below
+    const w = R.week ? 860 : 960; Body.palette(LOOK[R.slot]); Body.size(w, w, 1); Body.awake = 1; Body.draw(m, m.wave || m === Athlete.CHEER ? 1.1 : telling(m), 0, 1.06); Body.awake = 0; g.drawImage(Body.canvas, 1110 - w, y - 66 - w); Body.palette(LOOK[S.slot]); shown = ''; paint();
+  }
+  F(600, 58, 'Barlow'); g.fillStyle = on; let n = 58; while (g.measureText(R.line).width > 976) F(600, --n, 'Barlow'); g.fillText(R.line, 52, y);
+  if (R.week) R.week.forEach((d, i) => ['am', 'pm'].forEach((s, j) => { // mornings above, evenings below
+    const e = d[s], w = 126, X = 52 + i * (w + 15.6), Y = y + 30 + j * 62, yes = e?.n > 0; g.globalAlpha = yes ? 1 : .16; g.fillStyle = yes ? (s === 'am' ? (am ? '#fff' : '#ffc83d') : (am ? '#3b2170' : '#ff6f59')) : on; g.beginPath(); g.roundRect ? g.roundRect(X, Y, w, 52, 9) : g.rect(X, Y, w, 52); g.fill(); g.globalAlpha = 1;
+    if (yes) { g.fillStyle = s === 'pm' && am ? '#fff' : '#2b1640'; F(700, 42); g.textAlign = 'center'; g.fillText(mins(e) || '✓', X + w / 2, Y + 41); g.textAlign = 'left'; } }));
+  F(500, 36, 'Barlow'); g.fillStyle = on; g.fillText('carlok.github.io/two-a-day', 52, 1306); const when = new Date().toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }); g.textAlign = 'right'; g.fillText(when, 1028, 1306); g.textAlign = 'left';
+  c.setAttribute('aria-label', R.text);
+}
+function drawShare() {
+  const me = what === 'me', R = me && results(), e = today();
+  $('what').innerHTML = press({ app: 'The app', me: 'Your results' }, k => k === what, 'what'); $('shapp').hidden = me; $('shme').hidden = !me; $('said').textContent = '';
+  if (me) { if (!e) span = 'week'; $('nores').hidden = !!R; $('card').hidden = $('span').hidden = !R;
+    if (R) { $('span').innerHTML = press({ ...(e ? { today: 'Today' } : {}), week: 'Last seven days' }, k => k === span, 'span') + (Body && R.ids.length ? '<button data-span="pose">Another pose</button>' : ''); drawCard(R); } }
+  const pic = me && R; $('save').hidden = !pic || !!Host || !(files || !window.claude?.use); $('copy').hidden = me && !R; $('copy').textContent = me ? 'Copy text' : 'Copy link'; $('send').hidden = (me && !R) || !(Host?.share || navigator.share) || noSend;
+}
+let noSend = false;
+function openShare(k) { what = k; pose = 0; const e = today(); span = e ? 'today' : 'week'; if (!$('share').open) $('share').showModal(); document.fonts.load('700 100px "Barlow Condensed"').then(drawShare, drawShare); }
+const words = () => what === 'me' && results() ? `${results().text} ${PAGE}` : `Two a day: a random full-body workout every morning and every evening, from the gear you have. Free, no ads. ${PAGE}`;
+const picture = () => new Promise(ok => $('card').toBlob(ok, 'image/png'));
+async function send() {
+  const me = what === 'me' && results();
+  if (Host?.share) return Host.share(words(), me ? $('card').toDataURL('image/png').split(',')[1] : '');
+  try {
+    const d = { text: words() }; if (me) { const f = new File([await picture()], 'two-a-day.png', { type: 'image/png' }); if (navigator.canShare?.({ files: [f] })) d.files = [f]; }
+    await navigator.share(d);
+  } catch (e) { if (e.name !== 'AbortError') { noSend = true; drawShare(); copy(); } } // not allowed in this frame: the text is on the clipboard instead
+}
+async function copy() {
+  const t = what === 'me' ? words() : PAGE; let ok = true;
+  try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; $('share').append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  $('said').textContent = ok ? 'Copied. Paste it wherever you like.' : t;
+}
+async function savePic() {
+  const b = await picture();
+  try { if (files) await files.save({ filename: 'two-a-day.png', data: b }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'two-a-day.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } } catch { $('said').textContent = 'The picture was not saved.'; }
+}
+window.claude?.use?.('downloads').then(d => { files = d; if ($('share').open) drawShare(); }).catch(() => { });
+$('send').onclick = send; $('copy').onclick = copy; $('save').onclick = savePic;
+
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.slot) { if (d.slot !== S.slot) { draw(d.slot); render(); } }
+  if (d.shut) $(d.shut).close();
+  else if (d.share) openShare(d.share);
+  else if (d.what) openShare(d.what);
+  else if (d.span) { if (d.span === 'pose') pose++; else { span = d.span; pose = 0; } drawShare(); }
+  else if (d.slot) { if (d.slot !== S.slot) { draw(d.slot); render(); } }
   else if (d.place) change(() => prefs.place = d.place);
   else if (d.gear) change(() => { const a = prefs[prefs.place]; prefs[prefs.place] = a.includes(d.gear) ? a.filter(g => g !== d.gear) : [...a, d.gear]; });
   else if (d.step) { const [k, n] = d.step.split(','), el = $(k), v = k === 'main' && prefs.main < 5 && +n > 0 ? 5 : prefs[k] + +n; el.value = num(v, +el.min, +el.max, prefs[k]); setNum(k, +el.value); }
@@ -522,7 +618,8 @@ $('close').onclick = () => { draw(S.slot === 'am' && didIt(day(), 'am') ? 'pm' :
 $('shuffle').onclick = () => { draw(S.slot); render(); };
 $('quiet').onchange = e => change(() => prefs.quiet = e.target.checked); $('sound').onchange = e => { prefs.sound = e.target.checked; savePrefs(); };
 for (const k of ['warm', 'main', 'work', 'rest']) $(k).onchange = e => { const v = num(e.target.value, +e.target.min, +e.target.max, prefs[k]); e.target.value = v; setNum(k, v); };
-$('openlib').onclick = () => { drawLib(); $('lib').showModal(); };
+$('openlib').onclick = $('menulib').onclick = () => { $('menu').close(); drawLib(); $('lib').showModal(); };
+$('menub').onclick = () => $('menu').showModal(); $('dshare').onclick = () => openShare('me');
 $('libclose').onclick = () => $('lib').close(); $('q').oninput = drawLib;
 $('liblist').onchange = e => { const id = e.target.dataset.ban; if (id) ban(id, !e.target.checked); };
 $('lib').addEventListener('close', () => { if (view === 'ready') { refit(0); render(); } });
@@ -544,11 +641,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && vi
 /* ---------- Android shell ---------- */
 window.setInsets = (t, b) => { const r = document.documentElement.style; r.setProperty('--sat', t + 'px'); r.setProperty('--sab', b + 'px'); };
 window.goBack = () => { // the system Back button; false means leave the app
-  if ($('peek').open) $('peek').close(); else if ($('lib').open) $('lib').close();
+  const d = ['peek', 'share', 'menu'].find(k => $(k).open);
+  if (d) $(d).close(); else if ($('lib').open) $('lib').close();
   else if (view === 'go') S.i ? $('back').click() : $('end').click(); else if (view === 'done') $('close').click(); else return false;
   return true;
 };
-if (Host) $('ver').textContent = ' Version ' + Host.version() + '.';
+if (Host) { $('ver').textContent = Host.version(); $('ver').hidden = $('verh').hidden = false; }
 
 /* ---------- start ---------- */
 function boot(data) {

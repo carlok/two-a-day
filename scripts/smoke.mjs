@@ -53,7 +53,7 @@ try {
   await until('the clock runs by itself', async () => (await p.text('clock')) !== first && (await p.text('run')) === 'Pause');
   await wait(3000); shot('2-session');
   for (let i = 0; i < 3; i++) await p.click('nextb');
-  await until('Next moves on', async () => (await p.text('title')) === 'Warm-up 4 of 7');
+  await until('Next moves on', async () => (await p.text('title')) === 'Warm-up 4 of 5');
   await p.click('skip');
   await until('Skip stops the clock', async () => (await p.text('run')) !== 'Pause' && !(await p.ask(`document.getElementById('skipnote').hidden`)));
   const held = await p.text('clock'); await wait(3000);
@@ -62,12 +62,23 @@ try {
 
   adb('shell', 'am', 'force-stop', PKG);
   p = await open();
-  await until('a killed session comes back on hold', async () => (await p.text('title')) === 'Warm-up 4 of 7' && (await p.text('run')) !== 'Pause');
+  await until('a killed session comes back on hold', async () => (await p.text('title')) === 'Warm-up 4 of 5' && (await p.text('run')) !== 'Pause');
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-  await until('the Back button goes back one move', async () => (await p.text('title')) === 'Warm-up 3 of 7');
+  await until('the Back button goes back one move', async () => (await p.text('title')) === 'Warm-up 3 of 5');
   await p.click('end');
   await until('End shows the result', async () => (await p.text('title')) === 'Done');
   await wait(4000); shot('4-done');
+  await p.click('dshare');
+  await until('the picture of the result is drawn', () => p.ask(`(() => { const c = document.getElementById('card'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return new Set(new Uint32Array(d.buffer)).size > 2000 && !document.getElementById('send').hidden; })()`));
+  await wait(1500); shot('4-share');
+  const top = () => adb('shell', 'dumpsys', 'activity', 'activities').toString().match(/(topResumedActivity|mResumedActivity)[^\n]*/)?.[0] || '';
+  for (const k of ['me', 'app']) {
+    await p.ask(`document.querySelector('[data-what=${k}]').click()`); await p.click('send');
+    await until(`sharing ${k === 'me' ? 'the results' : 'the app'} opens Android's own sheet`, async () => /Chooser|Resolver/.test(top()), 20);
+    await wait(2500); shot(`4-sheet-${k}`); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await until('and Back returns to the app', async () => top().includes(PKG), 20);
+  }
+  await p.ask('goBack()');
+  await p.click('menub'); await until('the menu has the credits', async () => (await p.text('menu')).includes('MakeHuman') && (await p.text('ver')).length > 2); shot('4-menu'); await p.ask('goBack()');
   await p.click('close'); await until('the evening is next', async () => (await p.ask('document.body.dataset.slot')) === 'pm' || (await p.text('title')) !== 'Done');
   await p.ask(`document.querySelector('[data-slot=pm]').click()`); await wait(8000); shot('5-evening');
 } finally {

@@ -193,6 +193,7 @@ function gear(m, s, when) {
     case 'stick': return m.v === 'f' ? rod(c, dir(B.e, A.e), s.q.sl) : rod(A.e, 24, 30);
     case 'stickN': return m.v === 'f' ? rod(c, dir(B.e, A.e), s.q.sl) : rod(pol(s.sh, s.q.t + 100, 9), 24, 30);
     case 'bar': return plates(A.e);
+    case 'rack': return ci([0, BAR], 4, 'metal');
     case 'barH': return plates(pol(s.q.h, s.q.t - 90, 17));
   }
   return '';
@@ -203,6 +204,7 @@ function furniture(m) {
   if (m.bench) { const [a, b] = m.bench;
     o += ln([[a + 14, 30], [a + 14, 3]], 7, 'propd') + ln([[b - 14, 30], [b - 14, 3]], 7, 'propd') + ln([[a + 4, 3], [a + 24, 3]], 6, 'propd') + ln([[b - 24, 3], [b - 4, 3]], 6, 'propd') +
       `<rect x="${a}" y="-36" width="${b - a}" height="10" rx="4" fill="var(--prop)"/>`; }
+  if (m.e === 'rack') o += ln([[9, BAR], [9, 4]], 7, 'prop') + ln([[-20, 3], [38, 3]], 7, 'propd');
   if (m.bike) o += ln([[-44, 3], [-18, 3]], 7, 'propd') + ln([[44, 3], [72, 3]], 7, 'propd') + ln([[-31, 5], [10, 34], [58, 6]], 7, 'prop') +
     `<circle cx="48" cy="-36" r="23" fill="none" stroke="var(--eq)" stroke-width="7"/>` + ci([48, 36], 5, 'propd') +
     ln([[10, 34], [-18, 88]], 7, 'prop') + ln([[-31, 90], [-4, 90]], 8, 'propd') + ln([[44, 52], [36, 106], [50, 113]], 6, 'prop');
@@ -246,13 +248,15 @@ const qd = o => ({ h: [-20, 46], t: 7, l: K(-90, 180), f: 204, a: [30, 3], n: 5,
 const su = o => ({ h: [10, 10], t: 180, l: [48, 5], a: P(-4), ...o });
 const bn = o => ({ h: [15, 47], t: 180, l: [48, 5], ...o });
 const lunge = o => ({ h: [-20, 50], t: 88, l: [6, 5], l2: [-62, 10], f2: -60, a: P(-88, .98), a2: P(-92, .98), ...both(o), ...o });
+/* Hanging from the pull-up bar: how far the hips have come up, and where they are under it. */
+const hang = (up, x, o) => ({ h: [x, 101 + up], t: 90, l: K(-86, -100), f: -52, a: [0, BAR], ...o });
 const armsHip = { a: K(-140, -62) }, armsHipF = { a: K(-38, -148) };
 const ride = (u, o) => { const w = -360 * u, C = [10, 34], A = pol(C, w, 13), B = pol(C, w + 180, 13);
   return { h: [-15, 100], t: 62, l: [A[0] - 4, A[1] + 7], l2: [B[0] - 4, B[1] + 7], f: -12, a: [48, 115], n: 12, ...o }; };
 
 /* The middle of a stick on its way round the head, and how much the stick tilts there. */
 const orbit = u => { const a = 6.283 * u, n = Math.sin(a); return { x: 21 * n, y: 149 + 10 * n * n, z: 30 * Math.cos(a) + 5, tilt: -36 * n }; };
-const DB = 'dumbbell', KB = 'kettlebell', ST = 'stick', BK = 'bike', BE = 'bench', BB = 'barbell';
+const DB = 'dumbbell', KB = 'kettlebell', ST = 'stick', BK = 'bike', BE = 'bench', BB = 'barbell', RK = 'rack', BAR = 210; // BAR: how high the pull-up bar is
 /* p pattern · fam similar moves · g gear · m muscles · c cues · sd change side · hi jumping · w also a warm-up */
 const MOVES = [
   /* ---- warm-up ---- */
@@ -318,7 +322,7 @@ const MOVES = [
   { id: 'db-triceps', n: 'Overhead triceps extension', p: 'push', g: DB, fam: 'triceps', m: 'Triceps', c: ['Hold one dumbbell overhead with both hands.', 'Bend the elbows to lower it behind your head, then straighten.'], e: 'dbm', da: 90, k: [st({ a: P(88), a2: P(88) }), st({ a: K(78, -152), a2: K(78, -152) })] },
   { id: 'db-lateral', n: 'Lateral raise', p: 'push', g: DB, fam: 'raise', m: 'Side shoulders', c: ['Light weights. Lift the arms out to shoulder height.', 'Lead with the elbows, lower slowly.'], v: 'f', e: 'db2', k: [fr({ a: P(-80) }), fr({ a: P(0) })] },
   { id: 'kb-press', line: 1, n: 'One-arm kettlebell press', p: 'push', g: KB, fam: 'press', sd: 1, m: 'Shoulder, triceps, core', c: ['Start with the fist under your chin, bell resting on the forearm.', 'Squeeze the glutes and press straight up.'], e: 'kb', kd: 205, k: [st({ a: K(-65, 92), a2: P(-98) }), st({ a: P(88), a2: P(-98) })] },
-  { id: 'kb-halo', n: 'Kettlebell halo', p: 'push', g: KB, fam: 'raise', w: 1, m: 'Shoulders, upper back', c: ['Hold the kettlebell upside down by the horns.', 'Circle it slowly around your head, close to the ears. Reverse halfway.'], v: 'f', e: 'kbm', kd: 90, d: 3.4, fn: u => { const x = Math.cos(6.283 * u), y = Math.sin(6.283 * u); return fr({ l: [14, 5], a: [21 * x + 3, 146 + 8 * y], a2: [21 * x - 3, 146 + 8 * y], z: y > .15 ? -1 : 1, ea: -1, ea2: 1 }); }, tk: .72 },
+  { id: 'kb-halo', n: 'Kettlebell halo', p: 'push', g: KB, fam: 'raise', w: 1, m: 'Shoulders, upper back', c: ['Hold the kettlebell upside down by the horns.', 'Circle it slowly around your head, close to the ears. Reverse halfway.'], v: 'f', e: 'kbm', kd: 90, d: 4.2, fn: u => { const x = Math.cos(6.283 * u), y = Math.sin(6.283 * u); return fr({ l: [14, 5], a: [21 * x + 3, 146 + 8 * y], a2: [21 * x - 3, 146 + 8 * y], z: y > .15 ? -1 : 1, ea: -1, ea2: 1 }); }, tk: .72 },
   { id: 'stick-press', n: 'Fast stick press', p: 'push', g: ST, fam: 'press', m: 'Shoulders, heart', c: ['Press the stick from chest to overhead, quick and light.', 'Aim for a steady rhythm until the click.'], v: 'f', e: 'stick', d: 1.3, k: [fr({ l: [16, 5], a: K(-62, 88, .8, .9) }), fr({ l: [16, 5], a: P(78) })] },
   { id: 'bb-bench', line: 1, n: 'Bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Chest, triceps', c: ['Shoulder blades back, feet planted, bar over the shoulders.', 'Touch mid-chest, press up. Alone? Keep it light and stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(90) }), bn({ a: K(-26, 88) })], tk: 0 },
   { id: 'bb-close', line: 1, n: 'Close-grip bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Triceps, chest', c: ['Hands shoulder-width, elbows close to your ribs.', 'Use less weight than usual. Alone? Stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(88) }), bn({ a: K(-14, 96) })], tk: 0 },
@@ -337,6 +341,11 @@ const MOVES = [
   { id: 'renegade', n: 'Renegade row', p: 'pull', g: DB, fam: 'row', m: 'Back, core', c: ['Plank with your hands on the dumbbells, feet wide.', 'Row one, put it down, row the other. Hips stay square.'], e: 'db2', da: 0, d: 4, s: [0, 1, 0, 2], k: [plank(63, { a: [63, 17] }), plank(63, { a: K(172, -80), a2: [63, 17] }), plank(63, { a: [63, 17], a2: K(172, -80) })] },
   { id: 'kb-row', n: 'One-arm kettlebell row', p: 'pull', g: KB, fam: 'row', sd: 1, m: 'Lats, biceps', c: ['Split stance, free hand on the front thigh, back flat.', 'Pull the bell to your hip and lower it slowly.'], e: 'kb', k: [{ h: [-16, 72], t: 28, l: [-46, 9], f: -30, l2: [22, 5], a: P(-90), a2: K(-60, -130), n: 10 }, { h: [-16, 72], t: 30, l: [-46, 9], f: -30, l2: [22, 5], a: K(200, -70), a2: K(-60, -130), n: 10 }] },
   { id: 'kb-highpull', n: 'Kettlebell high pull', p: 'pull', g: KB, fam: 'highpull', m: 'Upper back, glutes', c: ['From a wide squat, stand up and pull the bell to your chest.', 'Elbows finish higher than the hands.'], v: 'f', e: 'kbm', d: 2.2, k: [fr({ h: [0, 54], l: [32, 5], a: [4, 56] }), fr({ h: [0, 80], l: [32, 5], a: [4, 121] })] },
+  { id: 'dead-hang', n: 'Dead hang', p: 'pull', w: 1, light: 1, g: RK, fam: 'hang', m: 'Grip, shoulders, back', c: ['Hang with straight arms and let your back grow long.', 'Breathe. Keep your toes on the floor if your grip gives up.'], e: 'rack', d: 3.6, k: [hang(0, -2), hang(1.2, 1.5, { l: K(-88, -98) })] },
+  { id: 'scap-pull', n: 'Hanging shoulder pulls', p: 'pull', g: RK, fam: 'hang', m: 'Lower shoulder blades, back', c: ['Hang, then pull your shoulders down, away from your ears.', 'The elbows stay straight: it is a small move.'], e: 'rack', d: 2.4, k: [hang(-1, -1), hang(7.5, -4, { t: 94 })] },
+  { id: 'chin-up', n: 'Chin-up', p: 'pull', g: RK, fam: 'pullup', m: 'Back, biceps', c: ['Palms towards you, hands shoulder-width.', 'Pull until your chin is over the bar. Too hard? Jump up, come down slowly.'], e: 'rack', d: 3.2, k: [hang(0, -2), hang(50, -14, { t: 101, l: K(-72, -118), n: -4 })] },
+  { id: 'pull-up', n: 'Pull-up', p: 'pull', g: RK, fam: 'pullup', m: 'Back, arms', c: ['Palms away from you, hands wider than your shoulders.', 'Lead with the chest, elbows towards your ribs. Or jump up and come down slowly.'], e: 'rack', d: 3.2, k: [hang(0, -2), hang(48, -15, { t: 102, l: K(-74, -120), n: -4 })] },
+  { id: 'hang-knees', n: 'Hanging knee raises', p: 'core', g: RK, fam: 'legraise', m: 'Lower abs, grip', c: ['Hang still, then curl your knees up to your belly.', 'Lower them slowly, without swinging.'], e: 'rack', d: 2.8, k: [hang(0, -1), hang(2, -3, { t: 86, l: K(18, -88), f: -20 })] },
   { id: 'bb-row', n: 'Barbell row', p: 'pull', g: BB, fam: 'row', m: 'Back, biceps', c: ['Hinge forward, bar hanging under your shoulders.', 'Pull it to your belly button. Torso does not bounce.'], e: 'bar', k: [hg({ t: 26 }), hg({ t: 26, a: K(200, -66) })] },
   { id: 'bb-curl', n: 'Barbell curl', p: 'pull', g: BB, fam: 'curl', m: 'Biceps', c: ['Hands shoulder-width, elbows still.', 'Curl without leaning back. Slow on the way down.'], e: 'bar', k: [st({ a: P(-84), a2: P(-84) }), st({ a: K(-82, 58), a2: K(-82, 58) })] },
 

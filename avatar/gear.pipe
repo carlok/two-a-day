@@ -35,3 +35,9 @@ bike_screen = box(3, 15, 10) | bevel(all, 1.2, segs=3) | rot(0,-25,0) | move(36,
 bike_wheel = torus(20, 3.1, segs=64, rings=12) | rot(90,0,0) | add(cyl(18.5, 1.6, segs=48, axis=y)) | cut(cyl(4.6, 6, segs=24, axis=y), at=[(11,0,0),(3.4,0,10.5),(-8.9,0,6.5),(-8.9,0,-6.5),(3.4,0,-10.5)])
 bike_crank = cyl(7, 2, segs=32, axis=y) | add(box(15, 1.8, 2.6) | bevel(all, 0.6) | move(6.5,-6,0)) | add(box(15, 1.8, 2.6) | bevel(all, 0.6) | move(-6.5,6,0)) | add(cyl(1.3, 14, segs=16, axis=y))
 bike_pedal = box(9, 9, 2) | bevel(all, 0.7, segs=2)
+# --- pull-up bar, axis X, bar at the origin and the floor 210 below
+rack_metal = cyl(1.5, 138, segs=20, axis=x)
+_post = box(6, 6, 212) | bevel(vertical, 1.4, segs=3)
+rack_prop = _post | move(-69,0,-102) | add(_post, at=(69,0,-102))
+_base = box(9, 66, 5) | bevel(all, 1.6, segs=3)
+rack_propd = _base | move(-69,0,-207.5) | add(_base, at=(69,0,-207.5))

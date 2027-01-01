@@ -18,7 +18,7 @@ function limb(o, g, L, s, flat = 1) {
   const dx = T[0] - o[0], dy = T[1] - o[1], raw = Math.hypot(dx, dy) || .01;
   const d = Math.min(raw, 2 * L - .01), base = Math.atan2(dy, dx) * 180 / Math.PI;
   const h = Math.sqrt(L * L - d * d / 4) * flat, e = pol(o, base, d);
-  const j = pol(pol(o, base, d / 2), base + 90 * s, h);
+  const j = pol(pol(o, base, d / 2), base + 90, h * s); // s: which side it bends to, 1 or -1, in between while it changes
   const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
   const len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) / L;
   return { j, e, k: { u: ang(o, j), f: ang(j, e), lu: len(o, j), lf: len(j, e) } };
@@ -52,29 +52,114 @@ function solve(q, v) {
   };
 }
 const EXTRA = ['yw', 'hz', 'fz', 'az', 'pt', 'pf', 'fl', 'hy']; // only the 3D athlete reads these
-function between(A, B, t, v) {
-  const q = { ...A };
-  for (const k of ['t', 'b', 'n', 'ts', 'sw', 'sl']) q[k] = mix(A[k], B[k], t);
-  q.h = [mix(A.h[0], B.h[0], t), mix(A.h[1], B.h[1], t)];
-  q.f = turn(A.f, B.f, t); q.f2 = turn(A.f2, B.f2, t);
-  for (const k of EXTRA) if (A[k] !== undefined || B[k] !== undefined) q[k] = mix(A[k] ?? B[k], B[k] ?? A[k], t);
-  let sa, sb;
-  for (const k of ['a', 'a2', 'l', 'l2']) {
-    let x = A[k], y = B[k];
-    if (Array.isArray(x) && Array.isArray(y)) { const far = k[0] === 'l' && Math.abs(x[0] - y[0]) > 18 ? 9 * Math.sin(Math.PI * t) : 0; q[k] = [mix(x[0], y[0], t), mix(x[1], y[1], t) + far]; if (far > 1) (q.air ??= {})[k] = 1; continue; }
-    if (x.a !== undefined && y.a !== undefined) { q[k] = P(turn(x.a, y.a, t), mix(x.r, y.r, t)); continue; }
-    sa ??= solve(A, v); sb ??= solve(B, v); x = sa[k].k; y = sb[k].k;
-    q[k] = K(turn(x.u, y.u, t), turn(x.f, y.f, t), mix(x.lu, y.lu, t), mix(x.lf, y.lf, t));
+
+/* ---------- contacts ----------
+   A foot that stands is not a position to slide between: it is an anchor. It is stored as the place the ankle has when
+   the foot is flat (x), the height it stands on (lvl) and its pitch (f, less than 0 with the heel up). The heel comes up
+   around the ball of the foot, the toes come up around the heel. */
+const ANK = 6.8, BALL = [11.2, -5], HEEL = [-7.1, -ANK];
+const rot = (v, f) => { const c = Math.cos(rad(f)), s = Math.sin(rad(f)); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; };
+const wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
+const pivot = f => f < 0 ? BALL : HEEL;
+const ankleOf = p => { const c = pivot(p.f), r = rot(c, p.f); return [p.x + c[0] - r[0], p.lvl + ANK + c[1] - r[1]]; };
+const flatOf = (x, f) => { const c = pivot(f); return x + rot(c, f)[0] - c[0]; };
+const FK = { l: 'f', l2: 'f2' };
+
+/* Turns the key poses of a move into tracks: when each one is reached, and where hands and feet are anchored. */
+const UPFIRST = { bridge: 1, press: 1, curl: 1, raise: 1, revfly: 1, row: 1, highpull: 1, calf: 1, crunch: 1, legraise: 1, revplank: 1, tuck: 1, widow: 1 };
+function prep(m) {
+  const k = m.k.map(p => ({ ...fill(p, m.v) })), s = m.s || k.map((_, i) => i), side = m.v !== 'f';
+  for (const L of ['l', 'l2', 'a', 'a2']) {
+    const spots = [];
+    for (const p of k) {
+      const g = p[L]; if (!Array.isArray(g) || m.bike || m.nn) continue;
+      let x = g[0], lvl = m.bench && g[1] > 37 ? 36 : 0, f = 0;
+      if (L[0] === 'l') { f = side ? wrap(p[FK[L]]) : 0; if (f < -92 || f > 75 || g[1] - lvl > (side ? 17 : 8)) continue; x = flatOf(x, f); } else if (!side || g[1] - lvl > 9) continue;
+      let c = spots.find(c => c.lvl === lvl && Math.abs(c.x / c.n - x) < 13); if (!c) spots.push(c = { x: 0, n: 0, lvl }); c.x += x; c.n++; (p.pl ??= {})[L] = { c, lvl, f, y: g[1] };
+    }
+    for (const p of k) if (p.pl?.[L]) { const o = p.pl[L]; o.x = o.c.x / o.c.n; delete o.c; p[L] = L[0] === 'l' ? ankleOf(o) : [o.x, o.y]; if (side && L[0] === 'l') p[FK[L]] = o.f; }
   }
-  return q;
+  const at = m.at || (s.length === 2 && !m.pulse && m.p !== 'cardio' ? [0, UPFIRST[m.fam] ? .43 : .56] : s.map((_, i) => i / s.length));
+  return { k, s, at, lim: k.map(p => solve(p, m.v)) };
 }
+const ease = t => t * t * (3 - 2 * t);
+const clamp01 = t => Math.min(1, Math.max(0, t));
+/* Smooth curve through the keys that never overshoots one: it stops where the motion turns round and flows through the rest. */
+const slope = (a, b, c, dt0, dt1) => { const p = (b - a) / dt0, q = (c - b) / dt1; if (p * q <= 0) return 0; const w = 2 * dt1 + dt0, v = dt1 + 2 * dt0; return (w + v) / (w / p + v / q); };
+const herm = (a, b, ma, mb, t, dt) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * dt * ma + (3 * t2 - 2 * t3) * b + (t3 - t2) * dt * mb; };
+const G9 = 981; // gravity, cm/s2
+
 function poseAt(m, time) {
   const d = m.d || 2.6, u = ((time / d) % 1 + 1) % 1;
   if (m.fn) return fill(m.fn(u), m.v);
-  m._k ??= m.k.map(p => fill(p, m.v));
-  const s = m.s || m.k.map((_, i) => i), x = u * s.length, i = Math.floor(x) % s.length;
-  let t = Math.min(1, Math.max(0, (x - i - .08) / .84)); t = t * t * (3 - 2 * t);
-  return between(m._k[s[i]], m._k[s[(i + 1) % s.length]], t, m.v);
+  const R = m._k ??= prep(m), { k, s, at, lim } = R, n = s.length;
+  let i = n - 1; while (i > 0 && at[i] > u) i--;
+  const T = j => at[((j % n) + n) % n] + Math.floor(j / n), ix = j => s[((j % n) + n) % n];
+  const dt = T(i + 1) - T(i), d0 = T(i) - T(i - 1), d2 = T(i + 2) - T(i + 1), A = k[ix(i)], B = k[ix(i + 1)], Z = k[ix(i - 1)], C = k[ix(i + 2)];
+  const turnA = ix(i - 1) === ix(i + 1), turnB = ix(i) === ix(i + 2), rest = m.hi || m.pulse || m.p === 'cardio' ? 0 : .06, fly = m.fly?.includes(i), flyB = m.fly?.includes((i + 1) % n), flyA = m.fly?.includes((i - 1 + n) % n);
+  const lo = turnA ? rest : 0, hi = turnB ? rest : 0, t = clamp01(((u - T(i)) / dt - lo) / (1 - lo - hi)), e = ease(t);
+  const go = (z, a, b, c) => herm(a, b, turnA ? 0 : slope(z, a, b, d0, dt), turnB ? 0 : slope(a, b, c, dt, d2), t, dt);
+  const swing = (z, a, b, c) => { if (m.far) return go(z, a, b, c); const b1 = a + wrap(b - a); return go(a - wrap(a - z), a, b1, b1 + wrap(c - b)); };
+  const q = { ...A, pl: {}, air: {} };
+  for (const c of ['t', 'b', 'n', 'ts', 'sw', 'sl', 'ea', 'ea2']) q[c] = go(Z[c], A[c], B[c], C[c]);
+  for (const c of EXTRA) if (A[c] !== undefined || B[c] !== undefined) q[c] = mix(A[c] ?? B[c], B[c] ?? A[c], e);
+  const hy = (p, j) => lim[j].q.h[1];
+  q.h = [fly ? mix(A.h[0], B.h[0], t) : go(Z.h[0], A.h[0], B.h[0], C.h[0]), 0];
+  if (fly) { const s2 = dt * d; q.h[1] = mix(A.h[1], B.h[1], t) + G9 * s2 * s2 / 2 * t * (1 - t); q.fly = t; } // a jump is a parabola: time in the air sets its height
+  else {
+    const v = (a, b, s1) => (b - a) / s1 + G9 * s1 * d * d / 2; // speed at take-off, per cycle
+    const mA = flyA ? (A.h[1] - Z.h[1]) / d0 - G9 * d0 * d * d / 2 : turnA ? 0 : slope(Z.h[1], A.h[1], B.h[1], d0, dt), mB = flyB ? v(B.h[1], C.h[1], d2) : turnB ? 0 : slope(A.h[1], B.h[1], C.h[1], dt, d2);
+    q.h[1] = herm(A.h[1], B.h[1], mA, mB, t, dt);
+  }
+  for (const c of ['a', 'a2', 'l', 'l2']) {
+    const x = A[c], y = B[c], pa = A.pl?.[c], pb = B.pl?.[c], leg = c[0] === 'l', F = FK[c];
+    if (leg) q[F] = swing(Z[F], A[F], B[F], C[F]);
+    if (pa && pb && !fly && Math.abs(pa.x - pb.x) < .01 && pa.lvl === pb.lvl) { // it stays put
+      if (leg) { const p = q.pl[c] = { x: pa.x, lvl: pa.lvl, f: pa.f === pb.f ? pa.f : q[F] }; q[c] = ankleOf(p); q[F] = p.f; } else { q.pl[c] = pa; q[c] = [pa.x, pa.y]; }
+      continue;
+    }
+    if (pa && pb) { // a step: up first, then across, then down
+      const w = m.walk && !leg ? walk(pa.x, pb.x, (u - T(i)) / dt, c === 'a' ? 0 : 1, Math.max(1, Math.round(Math.abs(pb.x - pa.x) / m.walk))) : null, far = Math.hypot(pb.x - pa.x, pb.lvl - pa.lvl);
+      if (w) { q[c] = [w.x, pa.y + w.y]; w.y > .01 ? q.air[c] = { t: .5, walk: 1 } : q.pl[c] = { x: w.x, lvl: pa.lvl, y: pa.y, f: 0 }; continue; }
+      const v = ease(clamp01((t - .1) / .7)), up = Math.sin(Math.PI * Math.pow(t, .85)), h = fly ? 0 : leg ? (m.lift ?? Math.min(15, 6 + far * .1)) + Math.max(0, pb.lvl - pa.lvl) * .25 : Math.min(7, 2 + far * .2);
+      q[c] = [mix(x[0], y[0], v), mix(x[1], y[1], pb.lvl > pa.lvl ? ease(clamp01(t / .7)) : pb.lvl < pa.lvl ? ease(clamp01((t - .3) / .7)) : t) + h * Math.max(0, up)];
+      if (fly && leg) { const g = Math.min(1, t * 4, (1 - t) * 4); q[c][1] += Math.max(0, q.h[1] - mix(A.h[1], B.h[1], t)) * .9 + g * 1.5; }
+      if (leg) q[F] = turn(pa.f, pb.f, e) - (fly ? 30 : 20) * Math.sin(Math.PI * t);
+      q.air[c] = { t, from: pa, to: pb }; continue;
+    }
+    if (pa || pb) { q.air[c] = { t, from: pa, to: pb }; if (leg) q[F] -= 18 * Math.sin(Math.PI * t); }
+    if (Array.isArray(x) && Array.isArray(y)) { const z0 = Array.isArray(Z[c]) ? Z[c] : x, c0 = Array.isArray(C[c]) ? C[c] : y; q[c] = [go(z0[0], x[0], y[0], c0[0]), go(z0[1], x[1], y[1], c0[1])]; continue; }
+    if (m.line && !leg && !(pa || pb)) { // the hand travels in a straight line, the elbow does what it must
+      const V = [i - 1, i, i + 1, i + 2].map(j => { const o = lim[ix(j)], s0 = c === 'a' ? o.sR : o.sL; return [o[c].e[0] - s0[0], o[c].e[1] - s0[1]]; }), vx = go(...V.map(v => v[0])), vy = go(...V.map(v => v[1]));
+      q[c] = P(Math.atan2(vy, vx) * 180 / Math.PI, Math.hypot(vx, vy) / 2 / ARM); continue;
+    }
+    if (x.a !== undefined && y.a !== undefined) { const zz = Z[c].a !== undefined ? Z[c] : x, cc = C[c].a !== undefined ? C[c] : y; q[c] = P(swing(zz.a, x.a, y.a, cc.a), go(zz.r, x.r, y.r, cc.r)); continue; }
+    const K4 = [i - 1, i, i + 1, i + 2].map(j => lim[ix(j)][c].k); const U = swing(...K4.map(o => o.u)); q[c] = K(U, U + go(...K4.map(o => wrap(o.f - o.u))), go(...K4.map(o => o.lu)), go(...K4.map(o => o.lf)));
+  }
+  if (q.air.l?.to && q.air.l2?.to && q.pl.a && m.hop) { const w = Math.sin(Math.PI * t); q.h[1] += m.hop * w; q.t -= m.hop * 1.3 * w; } // feet jump under hands that stay: the hips go up
+  return q;
+}
+/* Hands walking from one place to another in n small steps each, one hand at a time. */
+function walk(x0, x1, t, odd, n) {
+  const c = clamp01(t) * n, i = Math.min(n - 1, Math.floor(c)), s = c - i, w = ease(clamp01(odd ? s * 2 - 1 : s * 2));
+  const at = j => mix(x0, x1, clamp01(j / n)); return { x: mix(at(i), at(i + 1), w), y: 5 * Math.sin(Math.PI * w) };
+}
+/* Marching and running on the spot. D: share of its cycle a foot stands. up: how far the thigh lifts. kick: how far the
+   heel comes back. y, A: hip height and bounce. Both legs run the same track, half a cycle apart. */
+function gait(u, g, more) {
+  const q = { h: [0, g.y - g.A * Math.cos(4 * Math.PI * (u - g.D / 2))], t: g.t ?? 89, pl: {}, air: {}, gait: g.D, ...more };
+  const end = f => limb(q.h, ankleOf({ x: g.x ?? -2, lvl: 0, f }), LEG, 1).k, a = end(-g.off), b = end(-g.land);
+  for (const [c, o] of [['l', 0], ['l2', .5]]) {
+    const ph = (u + o) % 1, F = FK[c];
+    if (ph < g.D) { const s = ph / g.D, f = s < .22 ? -g.land * (1 - ease(s / .22)) : s > .6 ? -g.off * ease((s - .6) / .4) : 0; q.pl[c] = { x: g.x ?? -2, lvl: 0, f }; q[c] = ankleOf(q.pl[c]); q[F] = f; continue; }
+    const s = (ph - g.D) / (1 - g.D), e = ease(s), hill = Math.pow(Math.sin(Math.PI * s), 1.35), early = Math.pow(Math.sin(Math.PI * Math.pow(s, .8)), 1.6);
+    const th = mix(a.u, b.u, e) + g.up * hill, sh = mix(a.f, b.f, e) - g.kick * early + (g.fwd || 0) * hill;
+    q[c] = K(th, sh); q[F] = sh + mix(mix(-g.off - a.f, -g.land - b.f, e), g.ank, early);
+    q.air[c] = { t: s, from: { x: g.x ?? -2, lvl: 0, f: -g.off }, to: { x: g.x ?? -2, lvl: 0, f: -g.land } };
+  }
+  const sw = Math.cos(2 * Math.PI * (u - g.D - (1 - g.D) * .46)) * (g.arm ?? 0), el = g.el ?? 0; // the arms answer the opposite leg
+  if (g.arm) { q.a = K(-96 - sw, -96 - sw + el - sw * .25); q.a2 = K(-96 + sw, -96 + sw + el + sw * .25); }
+  return q;
 }
 
 /* ---------- drawing ---------- */
@@ -146,7 +231,7 @@ function figure(m, time, o = {}) {
     (m.e === 'barH' ? gear(m, s, 'near') : '') + arm(s.a, s.sR, 'fig') + (m.e && m.e !== 'barH' ? gear(m, s, 'near') + (m.e === 'bar' ? '' : ci(s.a.e, 5.5, 'fig')) : '');
   return o.ghost ? `<g opacity=".28">${out}</g>` : out;
 }
-const keyTime = (m, i) => { const d = m.d || 2.6; if (m.fn) return d * (i ? (m.tk ?? .3) : 0); const s = m.s || m.k.map((_, j) => j); return d * s.indexOf(i) / s.length; };
+const keyTime = (m, i) => { const d = m.d || 2.6; if (m.fn) return d * (i ? (m.tk ?? .3) : 0); const R = m._k ??= prep(m); return d * R.at[R.s.indexOf(i)]; };
 const still = m => figure(m, keyTime(m, m.k ? (m.tk ?? 1) : 1));
 
 /* ---------- base poses ---------- */
@@ -165,26 +250,28 @@ const armsHip = { a: K(-140, -62) }, armsHipF = { a: K(-38, -148) };
 const ride = (u, o) => { const w = -360 * u, C = [10, 34], A = pol(C, w, 13), B = pol(C, w + 180, 13);
   return { h: [-15, 100], t: 62, l: [A[0] - 4, A[1] + 7], l2: [B[0] - 4, B[1] + 7], f: -12, a: [48, 115], n: 12, ...o }; };
 
+/* The middle of a stick on its way round the head, and how much the stick tilts there. */
+const orbit = u => { const a = 6.283 * u, n = Math.sin(a); return { x: 21 * n, y: 117 + 41 * n * n, z: 36 * Math.cos(a) + 2, tilt: -35 * n }; };
 const DB = 'dumbbell', KB = 'kettlebell', ST = 'stick', BK = 'bike', BE = 'bench', BB = 'barbell';
 /* p pattern · fam similar moves · g gear · m muscles · c cues · sd change side · hi jumping · w also a warm-up */
 const MOVES = [
   /* ---- warm-up ---- */
-  { id: 'march', n: 'March on the spot', p: 'warm', w: 1, pulse: 1, m: 'Whole body', c: ['Lift each knee to hip height and swing the opposite arm.', 'Stay tall and breathe through your nose if you can.'], d: 1.9, s: [0, 1, 2, 1],
-    k: [st({ l: K(-6, -94), l2: [-2, 5], f: -8, a: K(-118, -50), a2: K(-62, 25) }), st(), swap(st({ l: K(-6, -94), l2: [-2, 5], f: -8, a: K(-118, -50), a2: K(-62, 25) }))], tk: 0 },
+  { id: 'march', n: 'March on the spot', p: 'warm', w: 1, pulse: 1, m: 'Whole body', c: ['Lift each knee to hip height and swing the opposite arm.', 'Stay tall and breathe through your nose if you can.'], d: 1.9, fn: u => gait(u, { D: .62, y: 83.6, A: -.8, off: 14, land: 3, up: 86, kick: 16, ank: 78, arm: 27, el: 42 }), tk: .8 },
   { id: 'arm-circles', n: 'Big arm circles', p: 'warm', w: 1, m: 'Shoulders', c: ['Draw slow circles as large as your shoulders allow.', 'Go backwards first, then forwards.'], d: 3, fn: u => st({ a: P(-90 - 360 * u), a2: P(90 - 360 * u) }), tk: .35 },
   { id: 'neck-tilts', n: 'Neck tilts', p: 'warm', w: 1, m: 'Neck', c: ['Drop one ear towards the shoulder, pause, change side.', 'Keep both shoulders low. Never force it.'], v: 'f', d: 4, s: [0, 1, 2, 1], k: [fr({ n: -26 }), fr({}), fr({ n: 26 })], tk: 0 },
   { id: 'hip-circles', n: 'Hip circles', p: 'warm', w: 1, m: 'Hips, lower back', c: ['Hands on hips, draw a wide circle with the pelvis.', 'Feet stay flat. Reverse halfway.'], v: 'f', d: 2.6, fn: u => { const c = Math.cos(6.283 * u), s = Math.sin(6.283 * u); return fr({ h: [14 * c, 82 + 3 * s], t: 90 + 16 * c, n: -14 * c, l: [20, 5], ...armsHipF }); }, tk: 0 },
-  { id: 'side-bends', n: 'Standing side bends', p: 'warm', w: 1, m: 'Waist, lats', c: ['Reach one arm over your head and lean away from it.', 'Bend straight to the side, without twisting.'], v: 'f', d: 3.6, s: [0, 1, 2, 1], k: [fr({ h: [-8, 83], t: 68, l: [18, 5], a: P(-96, .95), a2: P(58), ea2: 1 }), fr({ l: [18, 5] }), mir(fr({ h: [-8, 83], t: 68, l: [18, 5], a: P(-96, .95), a2: P(58), ea2: 1 }))], tk: 0 },
+  { id: 'side-bends', far: 1, n: 'Standing side bends', p: 'warm', w: 1, m: 'Waist, lats', c: ['Reach one arm over your head and lean away from it.', 'Bend straight to the side, without twisting.'], v: 'f', d: 3.6, s: [0, 1, 2, 1], k: [fr({ h: [-8, 83], t: 68, l: [18, 5], a: P(-79, .95), a2: P(58), ea2: 1 }), fr({ l: [18, 5] }), mir(fr({ h: [-8, 83], t: 68, l: [18, 5], a: P(-79, .95), a2: P(58), ea2: 1 }))], tk: 0 },
   { id: 'leg-swings', n: 'Leg swings', p: 'warm', w: 1, sd: 1, m: 'Hips, hamstrings', c: ['Swing one straight leg forwards and back like a pendulum.', 'Hold a wall or your stick if you wobble.'], d: 1.9, k: [st({ l: P(-50, .93), f: 42, l2: [-2, 5], a: P(-120), a2: P(-45) }), st({ l: P(-120, .93), f: -42, l2: [-2, 5], a: P(-48), a2: P(-122), t: 84 })], tk: 0 },
   { id: 'cat-cow', n: 'Cat and cow', p: 'warm', w: 1, mat: 1, m: 'Spine', c: ['On hands and knees, round your back up and drop the head.', 'Then let the belly sink and look forward. Move with your breath.'], d: 4, k: [qd({ b: 13, n: -48 }), qd({ b: -9, n: 30 })], tk: 0 },
-  { id: 'inchworm', n: 'Inchworm', p: 'warm', w: 1, m: 'Hamstrings, shoulders, core', c: ['Fold down, put your hands on the floor and walk them out to a plank.', 'Walk them back and stand up. Bend the knees as much as you need.'], d: 5, s: [0, 1, 2, 1],
-    k: [mv(st({ a: P(-88) }), -50), mv({ h: [-10, 80], t: -62, l: [4, 5], l2: [-2, 5], a: [31, 3], n: -10 }, -50), plank(50, { a: [77, 3] }, -46)], tk: 1 },
-  { id: 'worlds-greatest', n: 'Lunge and open', p: 'warm', w: 1, sd: 1, m: 'Hips, upper back', c: ['Step into a long lunge and put the inside hand on the floor.', 'Turn your chest and reach the other arm to the ceiling.'], d: 3.6, k: [{ h: [3, 38], t: 17, l: [40, 5], l2: [-64, 12], f2: -70, a: P(-90, .94), a2: [54, 3], n: 6 }, { h: [3, 38], t: 19, l: [40, 5], l2: [-64, 12], f2: -70, a: P(90), a2: [54, 3], n: 6 }] },
+  { id: 'inchworm', n: 'Inchworm', p: 'warm', w: 1, m: 'Hamstrings, shoulders, core', c: ['Fold down, put your hands on the floor and walk them out to a plank.', 'Walk them back and stand up. Bend the knees as much as you need.'], d: 8.4, s: [0, 1, 2, 3, 2, 1], at: [0, .15, .4, .54, .62, .86], walk: 15, k: [mv(st({ a: P(-88) }), -50), mv({ h: [-9, 82], t: -76, l: [2, 5], l2: [-2, 5], a: [29, 3], n: -6 }, -50), { h: [8, 65], t: -26, l: [-46, 8], f: -38, a: [52, 3], n: -4 }, plank(50, { a: [77, 3] }, -46)], tk: 1 },
+  { id: 'worlds-greatest', far: 1, n: 'Lunge and open', p: 'warm', w: 1, sd: 1, m: 'Hips, upper back', c: ['Step into a long lunge and put the inside hand on the floor.', 'Turn your chest and reach the other arm to the ceiling.'], d: 4.2, s: [0, 1, 2, 2, 1], at: [0, .24, .46, .6, .8], k: [{ h: [3, 38], t: 17, l: [40, 5], l2: [-64, 12], f2: -70, a: P(-90, .94), a2: [54, 3], n: 6 }, { h: [3, 38], t: 18, l: [40, 5], l2: [-64, 12], f2: -70, a: P(-180, .3), a2: [54, 3], n: 6 }, { h: [3, 38], t: 19, l: [40, 5], l2: [-64, 12], f2: -70, a: P(-270), a2: [54, 3], n: 6 }], tk: 2 },
   { id: 'hinge-drill', n: 'Hip hinge, hands on hips', p: 'warm', w: 1, fam: 'goodmorning', m: 'Hamstrings, glutes', c: ['Push your hips back as if closing a door with them.', 'Back flat, knees soft. Stop when the hamstrings pull.'], k: [st(armsHip), hg({ a: K(-216, -138) })] },
   { id: 'squat-reach', n: 'Squat and reach', p: 'warm', w: 1, fam: 'squat', m: 'Legs, shoulders', c: ['Sit into an easy squat, then stand and reach for the ceiling.', 'Only go as deep as feels smooth.'], k: [st({ a: P(86), a2: P(92) }), sq({ h: [-22, 52], t: 62, a: P(-20) })] },
-  { id: 'toe-sky', n: 'Toes, then sky', p: 'warm', w: 1, m: 'Hamstrings, back', c: ['Fold forward and let the arms hang towards your toes.', 'Roll up slowly and stretch tall.'], d: 4, k: [st({ a: P(86), a2: P(92) }), { h: [-12, 81], t: -52, l: [4, 5], l2: [-2, 5], a: [16, 4], b: 5, n: -12 }] },
+  { id: 'toe-sky', far: 1, n: 'Toes, then sky', p: 'warm', w: 1, m: 'Hamstrings, back', c: ['Fold forward and let the arms hang towards your toes.', 'Roll up slowly and stretch tall.'], d: 4, k: [st({ a: P(86), a2: P(92) }), { h: [-12, 81], t: -52, l: [4, 5], l2: [-2, 5], a: [16, 4], b: 5, n: -12 }] },
   { id: 'hug-open', n: 'Hug and open', p: 'warm', w: 1, m: 'Chest, upper back', c: ['Open your arms wide and squeeze the shoulder blades.', 'Then give yourself a hug, swapping the arm on top each time.'], v: 'f', d: 2.2, k: [fr({ a: P(6) }), fr({ a: K(-20, 196, .7, .95), a2: K(200, -12, .7, .95) })], tk: 0 },
   { id: 'stick-pass', n: 'Stick pass-through', p: 'warm', w: 1, g: ST, m: 'Shoulders, chest', c: ['Hold the stick very wide and lift it over your head and down behind you.', 'Arms straight. Widen the grip if the shoulders pinch.'], v: 'f', e: 'stick', d: 4.6, fn: u => { const q = .12 + .8 * (1 - Math.cos(6.283 * u)), ph = Math.PI * q; return fr({ a: [42, 134 - 45 * Math.cos(ph)], sa: 1, sl: 66, z: q > 1.04 ? -1 : 1 }); }, tk: .27 },
+  { id: 'stick-around', n: 'Stick around the head', p: 'warm', w: 1, sd: 1, way: 1, g: ST, m: 'Shoulders, upper back', c: ['Wide grip. Take the stick from your chest over one shoulder, behind your back, and home over the other.', 'One arm goes over the head first, the other follows. Hands stay where they are on the stick.'], v: 'f', e: 'stick', d: 3.8, fn: u => {
+    const o = orbit(u), w = [Math.cos(rad(o.tilt)) * 47, Math.sin(rad(o.tilt)) * 47]; return fr({ l: [14, 5], a: [o.x + w[0], o.y + w[1]], a2: [o.x - w[0], o.y - w[1]], sl: 64, z: o.z < 0 ? -1 : 1 }); }, tk: .2 },
   { id: 'stick-twist', n: 'Stick twists', p: 'warm', w: 1, g: ST, m: 'Waist, mid back', c: ['Rest the stick across your upper back, hands on its ends.', 'Turn the chest left and right. Hips face forward.'], v: 'f', e: 'stickN', d: 2.6, s: [0, 1, 2, 1], k: [fr({ l: [16, 5], sw: .6, a: [26, 126], a2: [-26, 142], sl: 38, ea: -1 }), fr({ l: [16, 5], a: [48, 136], sl: 66, ea: -1 }), fr({ l: [16, 5], sw: .6, a: [26, 142], a2: [-26, 126], sl: 38, ea: -1 })] },
   { id: 'stick-side', n: 'Stick side bends', p: 'warm', w: 1, g: ST, m: 'Waist, lats', c: ['Hold the stick overhead with a wide grip.', 'Lean to one side, pause, come up, then the other.'], v: 'f', e: 'stick', d: 3.6, s: [0, 1, 2, 1], k: [fr({ h: [-9, 83], t: 68, l: [18, 5], a: P(44), a2: P(92), ea: -1 }), fr({ l: [18, 5], a: P(66), ea: -1 }), mir(fr({ h: [-9, 83], t: 68, l: [18, 5], a: P(44), a2: P(92), ea: -1 }))], tk: 0 },
   { id: 'stick-morning', n: 'Stick good morning', p: 'warm', w: 1, g: ST, fam: 'goodmorning', m: 'Hamstrings, back', c: ['Stick across your upper back. Push the hips back and bow.', 'The back stays as straight as the stick.'], e: 'stickN', k: [st({ a: K(-100, 105, .8, .9) }), hg({ a: K(-176, 29, .8, .9) })] },
@@ -221,26 +308,26 @@ const MOVES = [
   /* ---- push ---- */
   { id: 'push-up', n: 'Push-up', p: 'push', fam: 'pushup', m: 'Chest, triceps, core', c: ['Hands under the shoulders, body in one line.', 'Elbows at 45 degrees. Drop to your knees when form goes.'], k: [plank(50), plank(21)] },
   { id: 'pike', n: 'Pike push-up', p: 'push', fam: 'press', m: 'Shoulders, triceps', c: ['Hips high, like an upside-down V.', 'Lower the head between your hands and press back up.'], k: [{ h: [-4, 77], t: -36, l: [-45, 12], f: -60, a: [56, 3] }, { h: [-2, 74], t: -58, l: [-45, 12], f: -60, a: [56, 3] }] },
-  { id: 'plank-up', n: 'Plank up-downs', p: 'push', fam: 'plank', m: 'Triceps, core', c: ['From your forearms, press up to your hands one arm at a time.', 'Go back down the same way. Keep the hips quiet.'], d: 3, k: [plank(50), plank(29, { a: K(-92, 0) })] },
+  { id: 'plank-up', n: 'Plank up-downs', p: 'push', fam: 'plank', m: 'Triceps, core', c: ['From your forearms, press up to your hands one arm at a time.', 'Go back down the same way. Keep the hips quiet.'], d: 4.4, s: [0, 1, 2, 3], k: [plank(50), plank(40, { a: [83, 3], a2: [60, 3] }), plank(29, { a: [83, 3] }), plank(40, { a: [60, 3], a2: [83, 3] })], tk: 2 },
   { id: 'incline-push', n: 'Incline push-up', p: 'push', g: BE, fam: 'pushup', m: 'Chest, triceps', c: ['Hands on the edge of the bench, body straight.', 'Bring the chest to the bench and press away.'], bench: [50, 140], k: [plank(89, { a: [58, 40] }), plank(62, { a: [58, 40] })] },
   { id: 'decline-push', n: 'Feet-up push-up', p: 'push', g: BE, fam: 'pushup', m: 'Upper chest, shoulders', c: ['Toes on the bench, hands on the floor.', 'Brace the belly so the back does not sag.'], bench: [-142, -58], k: [plank(50, {}, -68, 47), plank(23, {}, -68, 47)] },
   { id: 'dips', n: 'Bench dips', p: 'push', g: BE, fam: 'triceps', m: 'Triceps, chest', c: ['Hands on the edge behind you, hips close to the bench.', 'Lower until the elbows reach 90 degrees. Bend the knees to make it easier.'], bench: [-108, -8], k: [{ h: [3, 41], t: 100, l: [74, 7], f: 60, a: [-14, 40] }, { h: [5, 20], t: 103, l: [74, 7], f: 60, a: [-14, 40] }] },
-  { id: 'db-floor', n: 'Dumbbell floor press', p: 'push', g: DB, fam: 'bench', mat: 1, m: 'Chest, triceps', c: ['On your back, knees bent. Press both dumbbells up.', 'Lower until the elbows touch the floor, pause, press.'], e: 'db2', da: 0, k: [su({ a: P(90) }), su({ a: K(-4, 90) })], tk: 0 },
-  { id: 'db-bench', n: 'Dumbbell bench press', p: 'push', g: DB + ' ' + BE, fam: 'bench', m: 'Chest, triceps', c: ['Feet planted, shoulder blades pinned to the bench.', 'Lower to chest level, press up over the shoulders.'], e: 'db2', da: 0, bench: [-84, 34], k: [bn({ a: P(90) }), bn({ a: K(-28, 90) })], tk: 0 },
-  { id: 'db-press', n: 'Dumbbell shoulder press', p: 'push', g: DB, fam: 'press', m: 'Shoulders, triceps', c: ['Start at the shoulders and press straight up.', 'Ribs down: do not lean back.'], e: 'db2', da: 0, k: [st({ a: K(-50, 84), a2: K(-50, 84) }), st({ a: P(88), a2: P(88) })] },
+  { id: 'db-floor', line: 1, n: 'Dumbbell floor press', p: 'push', g: DB, fam: 'bench', mat: 1, m: 'Chest, triceps', c: ['On your back, knees bent. Press both dumbbells up.', 'Lower until the elbows touch the floor, pause, press.'], e: 'db2', da: 0, k: [su({ a: P(90) }), su({ a: K(-4, 90) })], tk: 0 },
+  { id: 'db-bench', line: 1, n: 'Dumbbell bench press', p: 'push', g: DB + ' ' + BE, fam: 'bench', m: 'Chest, triceps', c: ['Feet planted, shoulder blades pinned to the bench.', 'Lower to chest level, press up over the shoulders.'], e: 'db2', da: 0, bench: [-84, 34], k: [bn({ a: P(90) }), bn({ a: K(-28, 90) })], tk: 0 },
+  { id: 'db-press', line: 1, n: 'Dumbbell shoulder press', p: 'push', g: DB, fam: 'press', m: 'Shoulders, triceps', c: ['Start at the shoulders and press straight up.', 'Ribs down: do not lean back.'], e: 'db2', da: 0, k: [st({ a: K(-50, 84), a2: K(-50, 84) }), st({ a: P(88), a2: P(88) })] },
   { id: 'db-triceps', n: 'Overhead triceps extension', p: 'push', g: DB, fam: 'triceps', m: 'Triceps', c: ['Hold one dumbbell overhead with both hands.', 'Bend the elbows to lower it behind your head, then straighten.'], e: 'dbm', da: 90, k: [st({ a: P(88), a2: P(88) }), st({ a: K(78, -152), a2: K(78, -152) })] },
   { id: 'db-lateral', n: 'Lateral raise', p: 'push', g: DB, fam: 'raise', m: 'Side shoulders', c: ['Light weights. Lift the arms out to shoulder height.', 'Lead with the elbows, lower slowly.'], v: 'f', e: 'db2', k: [fr({ a: P(-80) }), fr({ a: P(0) })] },
-  { id: 'kb-press', n: 'One-arm kettlebell press', p: 'push', g: KB, fam: 'press', sd: 1, m: 'Shoulder, triceps, core', c: ['Start with the fist under your chin, bell resting on the forearm.', 'Squeeze the glutes and press straight up.'], e: 'kb', kd: 205, k: [st({ a: K(-65, 92), a2: P(-98) }), st({ a: P(88), a2: P(-98) })] },
+  { id: 'kb-press', line: 1, n: 'One-arm kettlebell press', p: 'push', g: KB, fam: 'press', sd: 1, m: 'Shoulder, triceps, core', c: ['Start with the fist under your chin, bell resting on the forearm.', 'Squeeze the glutes and press straight up.'], e: 'kb', kd: 205, k: [st({ a: K(-65, 92), a2: P(-98) }), st({ a: P(88), a2: P(-98) })] },
   { id: 'kb-halo', n: 'Kettlebell halo', p: 'push', g: KB, fam: 'raise', w: 1, m: 'Shoulders, upper back', c: ['Hold the kettlebell upside down by the horns.', 'Circle it slowly around your head, close to the ears. Reverse halfway.'], v: 'f', e: 'kbm', kd: 90, d: 3.4, fn: u => { const x = Math.cos(6.283 * u), y = Math.sin(6.283 * u); return fr({ l: [14, 5], a: [26 * x + 3, 146 + 8 * y], a2: [26 * x - 3, 146 + 8 * y], z: y > .15 ? -1 : 1, ea: -1, ea2: 1 }); }, tk: .72 },
   { id: 'stick-press', n: 'Fast stick press', p: 'push', g: ST, fam: 'press', m: 'Shoulders, heart', c: ['Press the stick from chest to overhead, quick and light.', 'Aim for a steady rhythm until the click.'], v: 'f', e: 'stick', d: 1.3, k: [fr({ l: [16, 5], a: K(-62, 88, .8, .9) }), fr({ l: [16, 5], a: P(78) })] },
-  { id: 'bb-bench', n: 'Bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Chest, triceps', c: ['Shoulder blades back, feet planted, bar over the shoulders.', 'Touch mid-chest, press up. Alone? Keep it light and stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(90) }), bn({ a: K(-26, 88) })], tk: 0 },
-  { id: 'bb-close', n: 'Close-grip bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Triceps, chest', c: ['Hands shoulder-width, elbows close to your ribs.', 'Use less weight than usual. Alone? Stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(88) }), bn({ a: K(-14, 96) })], tk: 0 },
-  { id: 'bb-press', n: 'Standing barbell press', p: 'push', g: BB, fam: 'press', m: 'Shoulders, triceps, core', c: ['Bar on the front of your shoulders, glutes tight.', 'Press up and move the head through at the top.'], e: 'bar', k: [st({ a: K(-52, 78), a2: K(-52, 78) }), st({ a: P(88), a2: P(88) })] },
+  { id: 'bb-bench', line: 1, n: 'Bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Chest, triceps', c: ['Shoulder blades back, feet planted, bar over the shoulders.', 'Touch mid-chest, press up. Alone? Keep it light and stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(90) }), bn({ a: K(-26, 88) })], tk: 0 },
+  { id: 'bb-close', line: 1, n: 'Close-grip bench press', p: 'push', g: BB + ' ' + BE, fam: 'bench', m: 'Triceps, chest', c: ['Hands shoulder-width, elbows close to your ribs.', 'Use less weight than usual. Alone? Stop 2 or 3 reps early.'], e: 'bar', bench: [-84, 34], k: [bn({ a: P(88) }), bn({ a: K(-14, 96) })], tk: 0 },
+  { id: 'bb-press', line: 1, n: 'Standing barbell press', p: 'push', g: BB, fam: 'press', m: 'Shoulders, triceps, core', c: ['Bar on the front of your shoulders, glutes tight.', 'Press up and move the head through at the top.'], e: 'bar', k: [st({ a: K(-52, 78), a2: K(-52, 78) }), st({ a: P(88), a2: P(88) })] },
 
   /* ---- pull ---- */
-  { id: 'superman-pull', n: 'Superman pull-down', p: 'pull', fam: 'prone', mat: 1, m: 'Upper back, lower back', c: ['Face down, chest slightly up, arms stretched forward.', 'Pull the elbows to your ribs, squeeze, reach out again.'], d: 2.8, k: [{ h: [-10, 11], t: 14, b: -3, l: P(176), f: 222, a: P(14), n: 8 }, { h: [-10, 11], t: 20, b: -3, l: P(174), f: 222, a: K(192, 30), n: 8 }], tk: 0 },
+  { id: 'superman-pull', line: 1, n: 'Superman pull-down', p: 'pull', fam: 'prone', mat: 1, m: 'Upper back, lower back', c: ['Face down, chest slightly up, arms stretched forward.', 'Pull the elbows to your ribs, squeeze, reach out again.'], d: 2.8, k: [{ h: [-10, 11], t: 14, b: -3, l: P(176), f: 222, a: P(14), n: 8 }, { h: [-10, 11], t: 20, b: -3, l: P(174), f: 222, a: K(192, 30), n: 8 }], tk: 0 },
   { id: 'swimmers', n: 'Swimmers', p: 'pull', fam: 'prone', mat: 1, m: 'Whole back, glutes', c: ['Face down, lift opposite arm and leg, then change.', 'Small quick flutters, looking at the floor.'], d: 1.1, k: [{ h: [-10, 11], t: 13, b: -3, l: P(180), l2: P(166), f: 224, f2: 212, a: P(26), a2: P(4), n: 6 }, { h: [-10, 11], t: 13, b: -3, l: P(166), l2: P(180), f: 212, f2: 224, a: P(4), a2: P(26), n: 6 }] },
-  { id: 'reverse-plank', n: 'Reverse plank lifts', p: 'pull', fam: 'revplank', mat: 1, m: 'Back of the shoulders, glutes', c: ['Sit with hands behind you, fingers towards your feet.', 'Lift the hips until the body is straight, hold a second, lower.'], k: [{ h: [-20, 12], t: 117, l: [58, 8], f: 70, a: [-60, 3] }, { h: [-15, 37], t: 159, l: [60, 8], f: 40, a: [-62, 3], n: -6 }] },
+  { id: 'reverse-plank', n: 'Reverse plank lifts', p: 'pull', fam: 'revplank', mat: 1, m: 'Back of the shoulders, glutes', c: ['Sit with hands behind you, fingers towards your feet.', 'Lift the hips until the body is straight, hold a second, lower.'], k: [{ h: [-20, 12], t: 122, l: [58, 8], f: 70, a: [-55, 3] }, { h: [-15, 35], t: 159, l: [60, 8], f: 40, a: [-55, 3], n: -6 }] },
   { id: 'elbow-press', n: 'Elbow press', p: 'pull', fam: 'widow', mat: 1, m: 'Upper back, rear shoulders', c: ['On your back, elbows on the floor beside you, fists up.', 'Drive the elbows down to lift your upper back. Hold, lower.'], d: 2.8, k: [su({ a: K(-12, 88) }), su({ t: 163, a: K(-58, 96), n: -10 })] },
   { id: 'db-row', n: 'Bent-over dumbbell row', p: 'pull', g: DB, fam: 'row', m: 'Upper back, biceps', c: ['Hinge forward with a flat back, arms hanging.', 'Pull the elbows past your ribs, lower slowly.'], e: 'db2', da: 0, k: [hg({ t: 24 }), hg({ t: 24, a: K(196, -72) })] },
   { id: 'db-one-row', n: 'One-arm row on bench', p: 'pull', g: DB + ' ' + BE, fam: 'row', sd: 1, m: 'Lats, biceps', c: ['One knee and one hand on the bench, back flat.', 'Pull the dumbbell to your hip, not to your armpit.'], e: 'db1', da: 0, bench: [-66, 50], k: [{ h: [-20, 81], t: 4, l: [-28, 5], l2: K(-88, 180), f2: 180, a2: [34, 39], a: P(-90), n: 10 }, { h: [-20, 81], t: 6, l: [-28, 5], l2: K(-88, 180), f2: 180, a2: [34, 39], a: K(176, -84), n: 10 }] },
@@ -263,27 +350,27 @@ const MOVES = [
   { id: 'bird-dog', n: 'Bird dog', p: 'core', w: 1, fam: 'quadruped', mat: 1, m: 'Core, back', c: ['On hands and knees, stretch the opposite arm and leg.', 'Pause without tipping, then change side.'], d: 4.8, s: [0, 1, 0, 2], k: [qd(), qd({ a: P(8), l2: P(176), f2: 245 }), qd({ a2: P(8), l: P(176), f: 245, l2: K(-90, 180), f2: 204 })] },
   { id: 'taps', n: 'Plank shoulder taps', p: 'core', fam: 'plank', m: 'Core, shoulders', c: ['High plank, feet wide. Tap one shoulder, then the other.', 'Hips should not rock.'], d: 2.6, s: [0, 1, 0, 2], k: [plank(50), plank(50, { a: K(-50, 150, .9, .9), a2: [62, 3] }), plank(50, { a: [62, 3], a2: K(-50, 150, .9, .9) })] },
   { id: 'flutter', n: 'Flutter kicks', p: 'core', fam: 'legraise', mat: 1, m: 'Lower abs, hips', c: ['On your back, legs just off the floor.', 'Small fast kicks, belly tight, lower back down.'], d: .8, k: [su({ t: 168, l: P(9), l2: P(26), f: 40, n: -12 }), su({ t: 168, l: P(26), l2: P(9), f: 40, n: -12 })] },
-  { id: 'seated-twist', n: 'Seated twist', p: 'core', fam: 'twist', mat: 1, v: 'f', m: 'Waist, abs', c: ['Sit back with your chest up and knees bent.', 'Turn from side to side and touch the floor by your hip.'], d: 1.9, k: [{ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [40, 24], a2: [26, 24], ea: -1, ea2: -1 }, mir({ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [40, 24], a2: [26, 24], ea: -1, ea2: -1 })], tk: 0 },
+  { id: 'seated-twist', n: 'Seated twist', p: 'core', fam: 'twist', mat: 1, v: 'f', m: 'Waist, abs', c: ['Sit back with your chest up and knees bent.', 'Turn from side to side and touch the floor by your hip.'], d: 1.9, s: [0, 1, 2, 1], k: [{ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [37, 22], a2: [27, 24], ea: -1, ea2: -1 }, { h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [4, 56], a2: [-4, 56], ea: -1, ea2: -1 }, mir({ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [37, 22], a2: [27, 24], ea: -1, ea2: -1 })], tk: 0 },
   { id: 'bench-tucks', n: 'Knee tucks on bench', p: 'core', g: BE, fam: 'tuck', m: 'Abs, hips', c: ['Sit on the edge, hold on behind you and lean back.', 'Pull the knees to your chest, then stretch the legs out.'], bench: [-98, 14], k: [{ h: [0, 48], t: 128, l: P(-6, .97), f: 50, a: [-38, 40] }, { h: [0, 48], t: 108, l: K(62, -62), f: -10, a: [-32, 40] }] },
-  { id: 'db-twist', n: 'Dumbbell twist', p: 'core', g: DB, fam: 'twist', mat: 1, v: 'f', e: 'dbm', da: 90, m: 'Waist, abs', c: ['Sit back, chest up, one dumbbell in both hands.', 'Turn the whole chest, not just the arms.'], d: 2.2, k: [{ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [40, 30], a2: [34, 30], ea: -1, ea2: -1 }, mir({ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [40, 30], a2: [34, 30], ea: -1, ea2: -1 })], tk: 0 },
+  { id: 'db-twist', n: 'Dumbbell twist', p: 'core', g: DB, fam: 'twist', mat: 1, v: 'f', e: 'dbm', da: 90, m: 'Waist, abs', c: ['Sit back, chest up, one dumbbell in both hands.', 'Turn the whole chest, not just the arms.'], d: 2.2, s: [0, 1, 2, 1], k: [{ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [37, 30], a2: [31, 30], ea: -1, ea2: -1 }, { h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [4, 56], a2: [-4, 56], ea: -1, ea2: -1 }, mir({ h: [0, 14], ts: .95, sw: .8, l: K(56, -100, .75, .8), a: [37, 30], a2: [31, 30], ea: -1, ea2: -1 })], tk: 0 },
   { id: 'kb-around', n: 'Around the body', p: 'core', g: KB, fam: 'around', v: 'f', e: 'kbm', m: 'Core, grip', c: ['Pass the kettlebell around your waist, hand to hand.', 'Hips stay still. Reverse halfway.'], d: 2, fn: u => { const x = Math.cos(6.283 * u), y = Math.sin(6.283 * u), w = (x + 1) / 2, p = [34 * x, 98 + 4 * y]; return fr({ l: [14, 5], a: x > -.25 ? p : [-9, 98], a2: x < .25 ? p : [9, 98], ...(x > .25 ? { a2: [-26, 92] } : x < -.25 ? { a: [26, 92] } : {}), z: y > 0 ? -1 : 1 }); }, tk: .9 },
   { id: 'kb-windmill', n: 'Kettlebell windmill', p: 'core', g: KB, fam: 'windmill', sd: 1, v: 'f', e: 'kb', kd: 35, m: 'Waist, shoulder, hips', c: ['Bell locked overhead, eyes on it. Push the hip out to that side.', 'Slide the other hand down your leg. Start light.'], d: 4.4, k: [fr({ h: [0, 80], l: [26, 5], a: P(90), a2: P(-100, .96) }), fr({ h: [18, 78], t: 148, n: 8, l: [26, 5], a: P(88), a2: P(-92) })] },
-  { id: 'kb-march', n: 'Suitcase march', p: 'core', g: KB, fam: 'march', sd: 1, e: 'kb', m: 'Waist, grip, hips', c: ['Kettlebell in one hand like a suitcase.', 'March on the spot without leaning.'], d: 2.2, s: [0, 1, 2, 1], k: [st({ l: K(-6, -94), l2: [-2, 5], f: -8, a: P(-90), a2: K(-70, 10) }), st({ a: P(-90) }), st({ l2: K(-6, -94), l: [2, 5], f: 0, f2: -8, a: P(-90), a2: K(-110, -60) })], tk: 0 },
+  { id: 'kb-march', n: 'Suitcase march', p: 'core', g: KB, fam: 'march', sd: 1, e: 'kb', m: 'Waist, grip, hips', c: ['Kettlebell in one hand like a suitcase.', 'March on the spot without leaning.'], d: 2.2, fn: u => gait(u, { D: .62, y: 83.6, A: -.8, off: 14, land: 3, up: 84, kick: 16, ank: 78 }, { a: P(-90), a2: K(-98, -84) }), tk: .8 },
   { id: 'stick-situp', n: 'Stick sit-up', p: 'core', g: ST, fam: 'crunch', mat: 1, e: 'stick', m: 'Abs, hips', c: ['Lie down with the stick over your chest, arms straight.', 'Sit up and push the stick to the ceiling. Roll down slowly.'], d: 3.4, k: [su({ a: P(92) }), su({ t: 100, a: P(84) })] },
 
   /* ---- cardio ---- */
-  { id: 'jacks', n: 'Jumping jacks', p: 'cardio', w: 1, hi: 1, pulse: 1, fam: 'jump', v: 'f', m: 'Heart, shoulders', c: ['Jump the feet out as the arms go up, then back in.', 'Land softly on the balls of your feet.'], d: 1.1, k: [fr({ h: [0, 84], l: [9, 5], a: P(-80) }), fr({ h: [0, 82], l: [34, 5], a: P(66), ea: -1 })] },
-  { id: 'high-knees', n: 'High knees', p: 'cardio', hi: 1, fam: 'run', m: 'Heart, hips', c: ['Run on the spot, knees to hip height.', 'Quick feet, tall chest.'], d: .75, k: [st({ h: [0, 87], l: K(4, -96), l2: [-2, 8], f: -8, f2: -25, a: K(-125, -40), a2: K(-60, 45) }), swap(st({ h: [0, 87], l: K(4, -96), l2: [-2, 8], f: -8, f2: -25, a: K(-125, -40), a2: K(-60, 45) }))], tk: 0 },
-  { id: 'butt-kicks', n: 'Butt kicks', p: 'cardio', w: 1, hi: 1, pulse: 1, fam: 'run', m: 'Heart, hamstrings', c: ['Jog on the spot and flick the heels to your glutes.', 'Stay light and relaxed.'], d: .8, k: [st({ h: [0, 86], t: 86, l: K(-96, 168), l2: [-2, 7], f: 232, f2: -18, a: K(-120, -35), a2: K(-65, 40) }), swap(st({ h: [0, 86], t: 86, l: K(-96, 168), l2: [-2, 7], f: 232, f2: -18, a: K(-120, -35), a2: K(-65, 40) }))], tk: 0 },
-  { id: 'climbers', n: 'Mountain climbers', p: 'cardio', fam: 'climb', m: 'Heart, core', c: ['High plank. Drive the knees to your chest one after the other.', 'Shoulders stay over the hands.'], d: .95, k: [plank(50, { h: [9, 50], t: 1, l: [6, 15], l2: [-61, 12], f: -72, f2: -75 }), plank(50, { h: [9, 50], t: 1, l: [-61, 12], l2: [6, 15], f: -75, f2: -72 })], tk: 0 },
-  { id: 'burpee', n: 'Burpee', p: 'cardio', hi: 1, fam: 'burpee', m: 'Everything', c: ['Hands down, jump back to a plank, jump in, leap up.', 'For a calmer version, step back and skip the leap.'], d: 3.6, s: [0, 1, 2, 1, 3], k: [mv(st(), -40), mv({ h: [-20, 56], t: -9, l: [2, 8], f: -25, a: [34, 3], n: 22 }, -40), plank(50, { a: [62, 3] }), mv(st({ h: [0, 98], l: P(-92, .97), l2: P(-97, .97), f: -60, a: P(84), a2: P(94) }), -40)], tk: 2 },
-  { id: 'skaters', n: 'Skater hops', p: 'cardio', hi: 1, fam: 'jump', v: 'f', m: 'Heart, glutes, balance', c: ['Hop sideways from one foot to the other.', 'Land on a bent knee, the free leg sweeps behind.'], d: 1.7, k: [fr({ h: [32, 62], t: 72, n: 10, l: [40, 5], l2: [-22, 14], a: P(-120, .9), a2: P(-50, .9) }), mir(fr({ h: [32, 62], t: 72, n: 10, l: [40, 5], l2: [-22, 14], a: P(-120, .9), a2: P(-50, .9) }))], tk: 0 },
-  { id: 'squat-jump', n: 'Squat jump', p: 'cardio', hi: 1, fam: 'jump', m: 'Legs, heart', c: ['Sit into a squat, then jump straight up.', 'Land softly and sink into the next one.'], d: 1.7, k: [sq({ a: P(-130), a2: P(-130) }), st({ h: [0, 104], l: P(-91, .98), l2: P(-97, .98), f: -60, a: P(70), a2: P(76) })] },
+  { id: 'jacks', n: 'Jumping jacks', p: 'cardio', w: 1, hi: 1, pulse: 1, fam: 'jump', v: 'f', m: 'Heart, shoulders', c: ['Jump the feet out as the arms go up, then back in.', 'Land softly on the balls of your feet.'], d: 1.1, at: [0, .13, .36, .5, .63, .86], s: [0, 1, 2, 3, 4, 5], fly: [1, 4], k: [fr({ h: [0, 80], l: [9, 5], a: P(-82) }), fr({ h: [0, 84], l: [9, 5], a: P(-52) }), fr({ h: [0, 79], l: [33, 5], a: P(48) }), fr({ h: [0, 76], l: [33, 5], a: P(66) }), fr({ h: [0, 79], l: [33, 5], a: P(44) }), fr({ h: [0, 84], l: [9, 5], a: P(-60) })], tk: 3 },
+  { id: 'high-knees', n: 'High knees', p: 'cardio', hi: 1, fam: 'run', m: 'Heart, hips', c: ['Run on the spot, knees to hip height.', 'Quick feet, tall chest.'], d: .75, fn: u => gait(u, { D: .37, y: 86, A: 2.8, off: 34, land: 15, up: 90, kick: 22, fwd: 16, ank: 92, arm: 36, el: 88, t: 87 }), tk: .68 },
+  { id: 'butt-kicks', n: 'Butt kicks', p: 'cardio', w: 1, hi: 1, pulse: 1, fam: 'run', m: 'Heart, hamstrings', c: ['Jog on the spot and flick the heels to your glutes.', 'Stay light and relaxed.'], d: .78, fn: u => gait(u, { D: .37, y: 85.6, A: 2.8, off: 36, land: 15, up: 14, kick: 82, ank: 66, arm: 30, el: 88, t: 84 }), tk: .62 },
+  { id: 'climbers', lift: 7, n: 'Mountain climbers', p: 'cardio', fam: 'climb', m: 'Heart, core', c: ['High plank. Drive the knees to your chest one after the other.', 'Shoulders stay over the hands.'], d: .95, k: [plank(50, { h: [9, 50], t: 1, l: [6, 15], l2: [-61, 12], f: -72, f2: -75 }), plank(50, { h: [9, 50], t: 1, l: [-61, 12], l2: [6, 15], f: -75, f2: -72 })], tk: 0 },
+  { id: 'burpee', hop: 11, n: 'Burpee', p: 'cardio', hi: 1, fam: 'burpee', m: 'Everything', c: ['Hands down, jump back to a plank, jump in, leap up.', 'For a calmer version, step back and skip the leap.'], d: 4.2, at: [0, .17, .24, .35, .44, .55, .66, .755], s: [0, 1, 1, 2, 2, 1, 3, 4], fly: [6], k: [mv(st(), 26), mv({ h: [-21, 50], t: -8, l: [2, 8], f: -25, a: [34, 3], n: 26 }, 28), plank(50, { a: [62, 3] }), mv(st({ h: [4, 92], t: 88, f: -42, a: P(34), a2: P(42) }), 26), mv(st({ h: [2, 84], t: 84, f: -24, a: P(28), a2: P(34) }), 26)], tk: 2 },
+  { id: 'skaters', n: 'Skater hops', p: 'cardio', hi: 1, fam: 'jump', v: 'f', m: 'Heart, glutes, balance', c: ['Hop sideways from one foot to the other.', 'Land on a bent knee, the free leg sweeps behind.'], d: 1.7, at: [0, .2, .36, .5, .7, .86], s: [0, 1, 2, 3, 4, 5], fly: [1, 4], k: [fr({ h: [31, 60], t: 72, n: 10, l: [40, 5], l2: [26, 17], a: P(-122, .9), a2: P(-52, .9) }), fr({ h: [20, 74], t: 84, n: 4, l: [40, 5], l2: [0, 22], a: P(-96, .9), a2: P(-74, .9) }), mir(fr({ h: [22, 74], t: 80, n: 6, l: [40, 5], l2: [10, 25], a: P(-96, .9), a2: P(-74, .9) })), mir(fr({ h: [31, 60], t: 72, n: 10, l: [40, 5], l2: [26, 17], a: P(-122, .9), a2: P(-52, .9) })), mir(fr({ h: [20, 74], t: 84, n: 4, l: [40, 5], l2: [0, 22], a: P(-96, .9), a2: P(-74, .9) })), fr({ h: [22, 74], t: 80, n: 6, l: [40, 5], l2: [10, 25], a: P(-96, .9), a2: P(-74, .9) })], tk: 0 },
+  { id: 'squat-jump', n: 'Squat jump', p: 'cardio', hi: 1, fam: 'jump', m: 'Legs, heart', c: ['Sit into a squat, then jump straight up.', 'Land softly and sink into the next one.'], d: 1.6, at: [0, .25, .5, .74], s: [0, 1, 2, 0], fly: [1], k: [sq({ a: P(-114), a2: P(-118) }), st({ h: [4, 92], t: 88, f: -42, a: P(52), a2: P(58) }), st({ h: [2, 86], t: 84, f: -24, a: P(20), a2: P(26) })], tk: 1 },
   { id: 'boxing', n: 'Shadow boxing', p: 'cardio', fam: 'box', m: 'Heart, shoulders, waist', c: ['Hands by your chin, knees soft. Jab, cross, repeat.', 'Turn the hips into every punch and bring the fist straight back.'], d: 1.3, s: [0, 1, 0, 2], k: [{ h: [-4, 78], t: 84, l: [20, 5], l2: [-24, 8], f2: -25, a: K(-58, 72), a2: K(-50, 68) }, { h: [0, 78], t: 80, l: [20, 5], l2: [-24, 8], f2: -25, a: P(4), a2: K(-60, 74) }, { h: [2, 77], t: 76, l: [20, 5], l2: [-24, 8], f2: -35, a: K(-62, 74), a2: P(6) }] },
   { id: 'bike-sprint', n: 'Bike sprint', p: 'cardio', g: BK, fam: 'bike', bike: 1, m: 'Heart, legs', c: ['Medium resistance. Ride hard until the click.', 'Ease off if you are bouncing on the saddle.'], d: .5, fn: u => ride(u, { t: 52, a: [47, 114], n: 22 }) },
   { id: 'bike-climb', n: 'Bike climb', p: 'cardio', g: BK, fam: 'bike', bike: 1, m: 'Quads, glutes, heart', c: ['Turn the resistance up and push slow, heavy circles.', 'Stay seated unless your bike is built for standing.'], d: 1.5, fn: u => ride(u, { t: 55, a: [47, 114], n: 20 }) },
-  { id: 'db-thruster', n: 'Dumbbell thruster', p: 'cardio', g: DB, fam: 'thruster', e: 'db2', da: 0, m: 'Legs, shoulders, heart', c: ['Dumbbells at the shoulders. Squat, then stand and press in one go.', 'Let the legs start the press.'], d: 2.4, k: [sq({ t: 72, a: K(-50, 80) }), st({ a: P(88), a2: P(88) })] },
-  { id: 'farmer', n: 'Farmer march', p: 'cardio', g: DB, fam: 'march', e: 'db2', da: 0, m: 'Grip, hips, heart', c: ['Your heaviest dumbbells, arms long, shoulders back.', 'March on the spot, or walk if you have the room.'], d: 1.9, s: [0, 1, 2, 1], k: [st({ l: K(-6, -94), l2: [-2, 5], f: -8, a: P(-90), a2: P(-90) }), st({ a: P(-90), a2: P(-90) }), st({ l2: K(-6, -94), l: [2, 5], f: 0, f2: -8, a: P(-90), a2: P(-90) })], tk: 0 },
-  { id: 'db-curlpress', n: 'Curl to press', p: 'cardio', g: DB, fam: 'thruster', e: 'db2', da: 0, m: 'Arms, shoulders', c: ['Curl the dumbbells to your shoulders, then press overhead.', 'Reverse the same path. Keep it moving.'], d: 3.4, s: [0, 1, 2, 1], k: [st({ a: P(-86), a2: P(-88) }), st({ a: K(-66, 78), a2: K(-66, 78) }), st({ a: P(88), a2: P(88) })], tk: 2 },
+  { id: 'db-thruster', line: 1, n: 'Dumbbell thruster', p: 'cardio', g: DB, fam: 'thruster', e: 'db2', da: 0, m: 'Legs, shoulders, heart', c: ['Dumbbells at the shoulders. Squat, then stand and press in one go.', 'Let the legs start the press.'], d: 2.4, k: [sq({ t: 72, a: K(-50, 80) }), st({ a: P(88), a2: P(88) })] },
+  { id: 'farmer', n: 'Farmer march', p: 'cardio', g: DB, fam: 'march', e: 'db2', da: 0, m: 'Grip, hips, heart', c: ['Your heaviest dumbbells, arms long, shoulders back.', 'March on the spot, or walk if you have the room.'], d: 1.9, fn: u => gait(u, { D: .62, y: 83.6, A: -.8, off: 14, land: 3, up: 84, kick: 16, ank: 78 }, { a: P(-90), a2: P(-90) }), tk: .8 },
+  { id: 'db-curlpress', line: 1, n: 'Curl to press', p: 'cardio', g: DB, fam: 'thruster', e: 'db2', da: 0, m: 'Arms, shoulders', c: ['Curl the dumbbells to your shoulders, then press overhead.', 'Reverse the same path. Keep it moving.'], d: 3.4, s: [0, 1, 2, 1], k: [st({ a: P(-86), a2: P(-88) }), st({ a: K(-66, 78), a2: K(-66, 78) }), st({ a: P(88), a2: P(88) })], tk: 2 },
 ];
 const BY = Object.fromEntries(MOVES.map(m => [m.id, m]));

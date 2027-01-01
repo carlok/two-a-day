@@ -40,6 +40,13 @@ try {
   console.log('WebView', await p.ask('navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'), '| bars', await p.ask(`getComputedStyle(document.documentElement).getPropertyValue('--sat') + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--sab')`));
   await wait(6000); shot('1-home');
 
+  const field = (id, v) => p.ask(`(() => { const e = document.getElementById('${id}'); ${v ? `e.value = ${v}; e.onchange({ target: e });` : ''} return e.value; })()`);
+  await field('main', 17); await field('work', 45); await p.ask(`document.querySelector('[data-gear=dumbbell]').click()`); await wait(1500);
+  adb('shell', 'am', 'force-stop', PKG);
+  p = await open();
+  await until('the settings are still there', async () => (await field('main')) === '17' && (await field('work')) === '45' && (await p.ask(`document.querySelector('[data-gear=dumbbell]').getAttribute('aria-pressed')`)) === 'false');
+  await until('the athlete is back', () => p.ask(`!!document.querySelector('#pic canvas')`), 90);
+
   await p.click('start');
   const first = await p.text('clock');
   await until('the clock runs by itself', async () => (await p.text('clock')) !== first && (await p.text('run')) === 'Pause');

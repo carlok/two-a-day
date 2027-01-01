@@ -55,6 +55,7 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
 </section>
 
 <style>
+.wait .in,.wait .foot>div{visibility:hidden}.wait .panel::before{content:'Getting your settings';display:block;max-width:620px;margin:0 auto;color:var(--soft)}
 .panel{overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 24px}
 .in{max-width:620px;margin:0 auto}
 .seg{display:flex;gap:4px;background:var(--tile);border-radius:12px;padding:4px}
@@ -168,7 +169,7 @@ const SORE = { neck: 'Neck', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist
 // Which moves load which spot. Anything not listed is gentle on all of them.
 const LOADS = {
   neck: 'neck-tilts stick-twist stick-morning stick-lunge bicycle hollow flutter superman-pull swimmers kb-halo hip-thrust bb-thrust glute-bridge single-bridge stick-situp pike bb-press db-press',
-  shoulder: 'arm-circles worlds-greatest inchworm squat-reach stick-pass stick-side stick-kayak stick-twist stick-overhead kb-swing push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps db-lateral kb-press kb-halo stick-press bb-bench bb-close bb-press superman-pull swimmers reverse-plank db-revfly db-pullover renegade kb-highpull side-plank taps bench-tucks kb-windmill stick-situp jacks climbers burpee boxing db-thruster db-curlpress side-bends',
+  shoulder: 'arm-circles worlds-greatest inchworm squat-reach stick-pass stick-around stick-side stick-kayak stick-twist stick-overhead kb-swing push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps db-lateral kb-press kb-halo stick-press bb-bench bb-close bb-press superman-pull swimmers reverse-plank db-revfly db-pullover renegade kb-highpull side-plank taps bench-tucks kb-windmill stick-situp jacks climbers burpee boxing db-thruster db-curlpress side-bends',
   elbow: 'push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps kb-press bb-bench bb-close bb-press db-row db-one-row db-curl renegade kb-row kb-highpull bb-row bb-curl burpee boxing db-thruster db-curlpress elbow-press stick-press',
   wrist: 'cat-cow inchworm worlds-greatest push-up pike plank-up incline-push decline-push dips bird-dog taps climbers burpee reverse-plank renegade bench-tucks kb-swing kb-highpull bb-curl bb-bench bb-close bb-press',
   back: 'inchworm toe-sky stick-morning hinge-drill single-hinge db-rdl kb-swing kb-deadlift bb-rdl bb-thrust superman-pull swimmers db-row db-revfly kb-row kb-highpull bb-row leg-raise hollow flutter bicycle seated-twist db-twist stick-situp bench-tucks kb-windmill burpee renegade bb-press hip-circles',
@@ -198,7 +199,7 @@ const cleanPrefs = p => ({
   ban: Array.isArray(p?.ban) ? p.ban.filter(i => BY[i]) : [], t: Number(p?.t) || 0
 });
 const cleanLog = e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && SLOT[e.s] ? { d: e.d, s: e.s, n: num(e.n, 0, 999, 0), sec: num(e.sec ?? 0, 0, 86400, 0), hand: !!e.hand, moves: (Array.isArray(e.moves) ? e.moves : []).filter(i => BY[i]), t: Number(e.t) || 0 } : null;
-let prefs, log = {}, S, view = 'ready', note = null, peek = null, libGear = '', synced = false;
+let prefs, first, log = {}, S, view = 'ready', note = null, peek = null, libGear = '', synced = false;
 const remote = { pref: null, logs: null, q: {} };
 
 function keep() { try { localStorage.setItem(LS, JSON.stringify({ prefs, log, S })); } catch { } }
@@ -211,17 +212,22 @@ function saveLog(e) { e.t = Date.now(); log[e.d + '-' + e.s] = e; keep(); if (re
 
 async function connect() {
   try {
-    if (!window.claude?.use) return;
+    if (!window.claude?.use) return arrived();
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
     const id = db && await user?.id();
-    if (!id) return;
-    const root = 'data/users/' + id, off = () => { synced = false; remote.pref = remote.logs = null; drawWeek(); };
+    if (!id) return arrived();
+    const root = 'data/users/' + id, off = () => { arrived(); synced = false; remote.pref = remote.logs = null; drawWeek(); };
     let p1 = true, l1 = true;
     const pref = db.doc(root + '/prefs'), logs = db.doc(root + '/two-a-day').collection('log');
     pref.onSnapshot(s => {
       const d = s.exists ? cleanPrefs(s.data()) : null;
-      if (d && d.t > prefs.t) { prefs = d; keep(); if (view === 'ready' && !S.on && !peek && !$('lib').open) { S = draw(S.slot); render(); } }
+      if (d && d.t > (p1 ? first.t : prefs.t)) { // newer than what this device had: take it, and keep what was changed here while it was on its way
+        const mine = p1 ? Object.keys(d).filter(k => k !== 't' && JSON.stringify(prefs[k]) !== JSON.stringify(first[k])) : [];
+        prefs = { ...d, ...Object.fromEntries(mine.map(k => [k, prefs[k]])), t: mine.length ? Date.now() : d.t }; if (!mine.length) first = { ...prefs }; keep();
+        if (view === 'ready' && !S.on && !peek && !$('lib').open) { S = draw(S.slot); render(); }
+      }
       if (!s.metadata.fromCache && p1) { p1 = false; remote.pref = pref; if (prefs.t > (d?.t || 0)) push('prefs', pref, { ...prefs }); }
+      if (d || !s.metadata.fromCache) arrived();
     }, off);
     logs.orderBy('t', 'desc').limit(90).onSnapshot(q => {
       const seen = {};
@@ -230,8 +236,10 @@ async function connect() {
       if (!q.metadata.fromCache && l1) { l1 = false; remote.logs = logs; synced = true; for (const k in log) if (log[k].t > (seen[k] || 0) && log[k].t > Date.now() - 30 * 864e5) push(k, logs.doc(k), { ...log[k] }); }
       if (view === 'ready') drawSlots(); drawWeek();
     }, off);
-  } catch { synced = false; }
+  } catch { synced = false; arrived(); }
 }
+/* On a device that has no settings yet, the first screen waits a moment for the saved ones. */
+function arrived() { $('app').classList.remove('wait'); $('app').removeAttribute('aria-busy'); }
 
 /* ---------- drawing a session ---------- */
 const here = () => (prefs.place === 'none' ? [] : prefs[prefs.place]).filter(g => !(S?.off || []).includes(g));
@@ -267,7 +275,7 @@ function refit(from) { for (let i = from; i < S.list.length; i++) if (!fits(BY[S
 /* ---------- screens ---------- */
 const thumb = m => `<span class="th" data-th="${m.id}">${Body ? '' : `<svg class="f" viewBox="-150 -216 300 232" aria-hidden="true">${still(m)}</svg>`}</span>`;
 const gearText = m => gearOf(m).map(g => GEAR[g]).join(' + ') || 'No gear';
-const tagHTML = m => `<span>${gearText(m)}</span><span>${m.m}</span>${m.sd ? '<b>Change side halfway</b>' : ''}`;
+const tagHTML = m => `<span>${gearText(m)}</span><span>${m.m}</span>${m.sd ? `<b>Change ${m.way ? 'direction' : 'side'} halfway</b>` : ''}`;
 const cueHTML = m => m.c.map(c => `<p>${c}</p>`).join('');
 const row = (m, btn, attr) => `<li><button class="mv" ${attr}>${thumb(m)}<span><b>${m.n}</b><small>${gearText(m)} · ${m.m}</small></span></button>${btn}</li>`;
 const press = (o, on, key) => Object.entries(o).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${on(k)}">${v}</button>`).join('');
@@ -308,7 +316,7 @@ const toGo = () => S.left + (S.phase === 'ready' ? prefs.work : 0) + (S.list.len
 function drawClock() { // called four times a second, so it only touches what changes
   const m = BY[S.list[S.i]], ready = S.phase === 'ready', set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   set('clock', mmss(S.left)); $('app').classList.toggle('hold', !S.run);
-  set('phase', !S.run ? (S.sec ? 'On hold' : 'Ready when you are') : ready ? 'Get ready' : m.sd && S.left <= prefs.work / 2 ? 'Other side' : m.sd ? 'First side' : 'Go');
+  set('phase', !S.run ? (S.sec ? 'On hold' : 'Ready when you are') : ready ? 'Get ready' : m.sd && S.left <= prefs.work / 2 ? (m.way ? 'Other way' : 'Other side') : m.sd ? (m.way ? 'One way' : 'First side') : 'Go');
   set('run', S.run ? 'Pause' : S.sec ? 'Go on' : 'Start');
   set('next', (S.list[S.i + 1] ? `Then: ${BY[S.list[S.i + 1]].n}${BY[S.list[S.i + 1]].g ? ' (' + gearText(BY[S.list[S.i + 1]]).toLowerCase() + ')' : ''}. ` : 'This is the last one. ') + `${mmss(S.sec)} done, ${mmss(toGo())} to go.`);
   const now = $('bar').children[S.i]?.firstChild; if (now) now.style.transform = `scaleX(${ready ? 0 : 1 - S.left / prefs.work})`;
@@ -382,11 +390,12 @@ function paint() {
   if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17); } }
   else $('fig').innerHTML = figure(m, time);
 }
+const otherWay = () => view === 'go' && S.phase === 'work' && S.left <= prefs.work / 2 && BY[S.list[S.i]]?.way; // he turns round with you
 function tick(now) {
   requestAnimationFrame(tick);
   const dt = (now - last) / 1000; if (dt < .028) return; last = now;
   if (document.hidden || !S) return;
-  if (playing) { if (peek) peek.t += Math.min(dt, .1); else clock += Math.min(dt, .1); }
+  if (playing) { if (peek) peek.t += Math.min(dt, .1); else clock += Math.min(dt, .1) * (otherWay() ? -1 : 1); }
   paint();
 }
 for (const id of ['pic', 'ppic']) { // drag turns him, a tap pauses or plays
@@ -518,7 +527,9 @@ if (Host) $('ver').textContent = ' Version ' + Host.version() + '.';
 function boot(data) {
   let o = {}; try { o = JSON.parse(localStorage.getItem(LS)) || {}; } catch { }
   if (data?.S) o = { ...o, ...data };
-  prefs = cleanPrefs(o.prefs); for (const k in o.log || {}) { const e = cleanLog(o.log[k]); if (e) log[e.d + '-' + e.s] = e; }
+  prefs = cleanPrefs(o.prefs); first = { ...prefs };
+  if (!prefs.t && window.claude?.use) { $('app').classList.add('wait'); $('app').setAttribute('aria-busy', 'true'); setTimeout(arrived, 4000); }
+  for (const k in o.log || {}) { const e = cleanLog(o.log[k]); if (e) log[e.d + '-' + e.s] = e; }
   const s = o.S, good = s && s.date === day() && SLOT[s.slot] && Array.isArray(s.list) && s.list.length && s.list.every(i => BY[i]) && s.parts?.length === s.list.length;
   const now = new Date().getHours() < 14 && !didIt(day(), 'am') ? 'am' : 'pm';
   if (good && s.on && s.i < s.list.length) { S = s; S.run = false; S.sec = Number(S.sec) || 0; if (!(S.left > 0)) enter(); view = 'go'; } // a reload in the middle waits where you were

@@ -46,6 +46,9 @@ jobs:
       - name: Check the exercise list
         run: node scripts/check_moves.mjs
 
+      - name: Check how every move moves
+        run: node scripts/check_motion.mjs
+
       - name: Lint
         run: gradle lintDebug --stacktrace
 
@@ -77,15 +80,20 @@ jobs:
           set -euo pipefail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" # avdmanager and emulator look in different places otherwise
           bin="$ANDROID_HOME/cmdline-tools/latest/bin"; image="system-images;android-35;google_apis;x86_64"
-          (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          (yes 2> /dev/null || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           echo no | "$bin/avdmanager" create avd --name phone --package "$image" --device pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          phone=$!
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          for i in $(seq 1 180); do
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then echo "up after $((i * 3)) s"; break; fi
+            if ! kill -0 $phone 2> /dev/null || [ "$i" = 180 ]; then tail -40 emulator.log; echo "the emulator did not start"; exit 1; fi
+            sleep 3
+          done
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
 
@@ -94,6 +102,10 @@ jobs:
         run: |
           adb install app/build/outputs/apk/debug/app-debug.apk
           node scripts/smoke.mjs
+
+      - name: Small copies of the screenshots
+        if: always()
+        run: for f in smoke/*.png; do [ -f "$f" ] && { echo "SHOT $f"; python3 -c "import sys;from PIL import Image;import io,base64;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((270,600));b=io.BytesIO();im.save(b,'JPEG',quality=62);print(base64.b64encode(b.getvalue()).decode())" "$f"; } || true; done
 
       - name: Upload screenshots and reports
         if: always()

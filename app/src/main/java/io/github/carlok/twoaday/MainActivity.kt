@@ -117,6 +117,8 @@ class MainActivity : Activity() {
         if (handled != "true") moveTaskToBack(true)
     }
 
+    // Android 13 and newer use the callback registered in onCreate; lint looks only at this method.
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Android 12 and older still deliver Back here")
     override fun onBackPressed() = back()
 

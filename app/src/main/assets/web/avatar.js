@@ -27,7 +27,7 @@ const Athlete = (() => {
     'db-row': { ...arms, g: 'n' }, 'db-one-row': { g: 'n', hz: 19, palm: 3, side: -13 }, 'db-curl': { g: 'L', hz: 22 }, 'bb-curl': { g: 'L', hz: 20, cam: [62, 8] }, 'db-revfly': { g: 'b', az: 4 }, 'db-pullover': { hz: 4, g: 'u' }, renegade: { g: 'n', hz: 21, fz: 17 }, 'kb-row': { g: 'n', hz: 19, fz: 11 },
     'kb-highpull': { g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 27], t: 19 }, { h: [11, 15], t: 31 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
     hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: 11 }, { hz: 11 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
-    'seated-twist': { sit: 1, k3: [{ yw: -38 }, { yw: 38 }] }, 'db-twist': { sit: 1, g: 'u', k3: [{ yw: -38 }, { yw: 38 }] }, 'bench-tucks': { palm: 1, hz: 14, k3: [{ pt: 112 }, { pt: 104 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
+    'seated-twist': { sit: 1, k3: [{ yw: -38 }, { yw: 38 }] }, 'db-twist': { sit: 1, g: 'u', k3: [{ yw: -38 }, { yw: 38 }] }, 'bench-tucks': { palm: 1, hz: 14, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
     jacks: { k3: [{ az: 2 }, { az: 2 }] }, climbers: { palm: 1, hz: 20 }, burpee: { palm: 2, hz: 18, fz: 12 }, skaters: { az: 10 }, 'squat-jump': { fz: 14 }, boxing: { k3: [{ hz: 9, yw: 0 }, { hz: 8, yw: 24 }, { hz: 8, yw: -30 }], fist: 1, fl: 18 },
     'bike-easy': { bars: 1 }, 'bike-sprint': { bars: 1 }, 'bike-climb': { bars: 1 }, 'db-thruster': { g: 'n', k3: [{ hz: 23, ...same(K(-72, 88)) }, { hz: 17 }], fz: 15 }, farmer: { ...arms, g: 'n' }, 'db-curlpress': { g: 'n', k3: [{ hz: 24 }, { hz: 23, ...same(K(-80, 82)) }, { hz: 18 }] },
     'high-knees': { fist: 1 }, 'butt-kicks': { fist: 1 }, march: {}
@@ -65,6 +65,7 @@ const Athlete = (() => {
   }
 
   /* ---------- one pose in 3D ---------- */
+  const dirOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
   const rCof = (f, u) => cross(f, u).normalize();
   function pose3(m0, time) {
     const m = in3(m0), q = poseAt(m, time), s = solve(q, m.v), front = m.v === 'f', o = { m, q, bones: {}, grip: {}, open: {} };
@@ -76,17 +77,22 @@ const Athlete = (() => {
     if (front) {
       const pf = val('pf', .15), lean = a => { const c = q.ts < .97 ? q.ts : 1, v = dirAt(a).multiplyScalar(c); v.z = Math.sqrt(1 - c * c); return v.normalize(); };
       const aP = 90 + (q.t - 90) * pf, aC = q.t + (q.t - 90) * (1 - pf) * .35;
-      uP = lean(aP); uC = lean(aC); uM = add(uP, uC, 1).normalize(); uH = dirAt(q.t + q.n); if (q.ts < .9) uH = add(uC, V3(0, 1, -.5), .9).normalize();
+      uP = lean(aP); uC = lean(aC);
+      const pitch = m.sit ? -30 : q.ts < .97 ? 0 : Math.max(0, 82 - q.h[1]) * .62; // degrees forward, more the deeper he sits
+      if (pitch) { const ax = V3(1, 0, 0); uP.applyAxisAngle(ax, pitch * D2R); uC.applyAxisAngle(ax, pitch * (m.sit ? .55 : .8) * D2R); } uM = add(uP, uC, 1).normalize(); uH = dirAt(q.t + q.n); if (q.ts < .9) uH = add(uC, V3(0, 1, -.5), .9).normalize();
       fP = perp(F, uP); fC = perp(F, uC); fM = perp(F, uM);
     } else {
-      const del = q.b * 3.2, aP = val('pt', q.t + del), aC = q.t - del, f = a => dirAt(a - 90);
+      const del = q.b * 3.2, aC = q.t - del, f = a => dirAt(a - 90); let aP = val('pt', q.t + del);
+      for (const l of [s.l, s.l2]) { // hips fold about 100 degrees with a straight knee, 125 with a bent one; the back rounds for the rest
+        const w = a => ((a + 180) % 360 + 360) % 360 - 180, th = dirOf(s.hR, l.j), knee = Math.abs(w(dirOf(l.j, l.e) - th)), max = 100 + 25 * Math.min(1, knee / 80), flex = w(th + 180 - aP); if (flex > max) aP += flex - max;
+      }
       uP = dirAt(aP); uC = dirAt(aC); uM = dirAt((aP + aC) / 2); fP = f(aP); fC = f(aC); fM = f((aP + aC) / 2); uH = dirAt(aC + q.n);
     }
     const yw = val('yw', 0) * D2R; if (yw) { fC.applyAxisAngle(uC, yw); fM.applyAxisAngle(uM, yw * .5); }
     if (m.roll) for (const [f, u] of [[fP, uP], [fM, uM], [fC, uC]]) f.applyAxisAngle(u, -90 * D2R); // lying on its side, facing us
     const upright = m.roll ? 0 : Math.max(0, Math.min(1, (uC.y - .72) / .2)), life = pose3.life;
     const breath = Math.sin(life * 2.1) * .6 * upright; uC.applyAxisAngle(rCof(fC, uC), -breath * D2R); fC = perp(fC, uC);
-    const hip = V3(q.h[0], q.h[1] + 1.4, 0), B = o.bones, rP = cross(fP, uP), rC = cross(fC, uC);
+    const hip = V3(q.h[0], q.h[1] + 1.4, front && !m.sit && q.ts >= .97 ? -Math.max(0, 82 - q.h[1]) * .5 : 0), B = o.bones, rP = cross(fP, uP), rC = cross(fC, uC);
     B.pelvis = frame(hip, uP, fP);
     const belly = add(hip, uP, SP.belly[0], fP, SP.belly[1]), chest = add(belly, uM, SP.chest[0], fM, SP.chest[1]), neck = add(chest, uC, SP.neck[0], fC, SP.neck[1]);
     B.belly = frame(belly, uM, fM); B.chest = frame(chest, uC, fC);
@@ -149,17 +155,21 @@ const Athlete = (() => {
       if (front) { const fo = (m.fo ?? 16) * D2R; toe = add(F.clone().multiplyScalar(Math.cos(fo)), out, Math.sin(fo)); top = UP.clone(); ank.z = m.sit ? 46 : -1; if (m.sit) ank.x = -sg * 11; }
       else if (m.roll) { ank.z = near ? 0 : 3; toe = add(V3(0, -.15, 1), V3(1, 0, 0), .1); top = V3(1, 0, 0); ank.y += near ? 7 : -1; }
       else { const n = Math.sin(7 * D2R); toe = add(V3(Math.cos(f * D2R), Math.sin(f * D2R), 0), out, n); top = V3(-Math.sin(f * D2R), Math.cos(f * D2R), 0); ank.z = sg * fz; if (m.side && near) ank.z = 13; }
-      const FB = () => frame(ank, toe, top); let fm = FB();
-      if (Array.isArray(lsp) && !m.roll) { // stand the sole on the floor or the bench
-        const lvl = m.bench && ll.e[1] > 38 ? 36 : 0, low = Math.min(...[[0, -5.3], [0, 13], [0, 20.5]].map(([x, z]) => V3(J['foot' + S].x + x, .1, J['foot' + S].z + z - 1.4).applyMatrix4(inv['foot' + S]).applyMatrix4(fm).y));
-        if (low < lvl || (low - lvl < 6 && ll.e[1] - lvl < 14)) { ank.y += lvl - low; fm = FB(); }
-      }
       const kx = (h2d[0] + ll.e[0]) / 2, ky = (h2d[1] + ll.e[1]) / 2, lx = ll.j[0] - kx, ly = ll.j[1] - ky, lh = Math.hypot(lx, ly);
       let lp;
       if (front) lp = m.sit ? add(UP, F, -.1) : add(F, out, .25 + Math.min(1.1, Math.abs(lx) / 14), UP, .1);
       else lp = (lh > .6 ? V3(lx / lh, ly / lh, 0) : V3(Math.cos((Math.atan2(ll.e[1] - h2d[1], ll.e[0] - h2d[0])) + Math.PI / 2), Math.sin(Math.atan2(ll.e[1] - h2d[1], ll.e[0] - h2d[0]) + Math.PI / 2), 0)).addScaledVector(out, Math.tan((m.ko ?? 7) * D2R));
       if (m.roll) lp = V3(.1, 0, 1);
-      const Lg = ik(hp, ank, L.c, L.d, lp);
+      const SOLE = [[0, -5.3], [0, 13], [0, 20.5]].map(([x, z]) => V3(J['foot' + S].x + x, .1, J['foot' + S].z + z - 1.4).applyMatrix4(inv['foot' + S]));
+      const held = Array.isArray(lsp) && !m.roll && !q.air?.[kl] && !m.bike, lvl = m.bench && ll.e[1] > 38 ? 36 : 0; let Lg, fm, planted = held && ll.e[1] - lvl < 14;
+      for (let pass = 0; pass < 4; pass++) {
+        Lg = ik(hp, ank, L.c, L.d, lp);
+        const shin = sub(Lg.e, Lg.j).normalize(), fore = cross(shin, Lg.hinge).normalize(), side = cross(fore, shin), a = Math.atan2(toe.dot(fore), toe.dot(shin)) / D2R, lo = planted ? 18 : 35, hi = planted ? 122 : 110, c = Math.min(hi, Math.max(lo, a)) - a;
+        if (Math.abs(c) > .5) { toe.applyAxisAngle(side, -c * D2R); top.applyAxisAngle(side, -c * D2R); } // heel lifts or toes drop: the ankle never over-bends
+        fm = frame(Lg.e, toe, top); if (m.roll) break;
+        const low = Math.min(...SOLE.map(v => v.clone().applyMatrix4(fm).y));
+        if (low < lvl - .05 || (planted && low > lvl + .05)) ank = V3(Lg.e.x, Lg.e.y + lvl - low, Lg.e.z); else if (Math.abs(c) <= .5) break;
+      }
       B['thigh' + S] = frame(hp, sub(Lg.j, hp), Lg.hinge); B['shin' + S] = frame(Lg.j, sub(Lg.e, Lg.j), Lg.hinge); fm.setPosition(Lg.e); B['foot' + S] = fm; o['ank' + S] = Lg.e;
     }
     return o;
@@ -263,5 +273,5 @@ const Athlete = (() => {
       canvas
     };
   }
-  return { create, HELLO, CHEER };
+  return { create, HELLO, CHEER, pose: pose3 };
 })();

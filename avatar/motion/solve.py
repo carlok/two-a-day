@@ -8,6 +8,7 @@ I = json.load(open('intent.json')); SO3, SE3 = mink.SO3, mink.SE3
 GEARXML = '<body name="gear" pos="0 1 .5"><freejoint name="gear"/><inertial pos="0 0 0" mass="1" diaginertia=".01 .01 .01"/>{}</body>'
 
 TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=12), 'chin-up': dict(arm=5, roll=.3)} # both need, and train, more shoulder than most people have
+ROUND = {'stick-around': 0} # a circle whose way back is the way there, seen in a mirror, and where in the cycle the mirror stands
 class Anatomy(Limit):
     def __init__(s, H, more=0): s.more = more; s.H = H; m = H.model; s.dof = {k: m.jnt_dofadr[j] for k, j in H.jid.items()}; s.q = {k: m.jnt_qposadr[j] for k, j in H.jid.items()}
     def compute_qp_inequalities(s, cfg, dt):
@@ -126,6 +127,10 @@ def solve(mv, sub=5, cycles=2, width=None):
         dv = np.zeros(m.nv); t = np.empty(m.nv)
         for k, w in win: mujoco.mj_differentiatePos(m, t, 1., Q[i], Q[(i + k) % n]); dv += t * w / W
         q = Q[i].copy(); mujoco.mj_integratePos(m, q, dv, 1.); S2[i] = q
+    if mv['id'] in ROUND: # both halves of the circle meet in the middle
+        half = lambda a, b: (lambda o: (mujoco.mj_integratePos(m, o, diff(a, b), .5), o)[1])(a.copy())
+        def diff(a, b): dv = np.zeros(m.nv); mujoco.mj_differentiatePos(m, dv, 1., a, b); return dv
+        S2 = np.array([half(S2[i], mirror(H, S2[(round(ROUND[mv['id']] * n) - i) % n], side)) for i in range(n)])
     post.set_cost(2.5) if hasattr(post, 'set_cost') else None
     for i in range(n):
         cfg.update(S2[i]); target(i); post.set_target(S2[i])

@@ -4,7 +4,7 @@ Short full-body sessions twice a day, drawn at random so you do not get bored.
 * Draws a warm-up and a workout that mix legs, push, pull, hips, core and cardio.
 * Runs one clock for the whole session, with a countdown for each move.
 * Skip gives you another move for the same part of the body. Spare a sore shoulder, wrist, back or knee.
-* 103 moves, each shown by a 3D athlete you can turn with a finger.
-* Keeps the minutes of the last seven days.
+* 108 moves, each shown by a 3D athlete you can turn with a finger.
+* Keeps the minutes of the last seven days, and turns them into a picture you can share.
 
 No permissions, no internet, no ads, no tracking, no account.

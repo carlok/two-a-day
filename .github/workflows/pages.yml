@@ -1,0 +1,72 @@
+name: Page
+
+# Puts carlok.github.io/two-a-day online: the page in site/, and the app in a browser under app/.
+# It needs Settings -> Pages -> Source: GitHub Actions, once. Until then it only builds.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "app/src/main/assets/web/**", "scripts/build_site.mjs", ".github/workflows/pages.yml"]
+  workflow_run: # a new APK: the download button must point to it
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      on: ${{ steps.ask.outputs.on }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Is Pages switched on?
+        id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type' | grep -q workflow; then echo "on=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Built, but not online: set Settings -> Pages -> Source to GitHub Actions, then run this again."; fi
+
+      - name: Build the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" > release.json
+          node scripts/build_site.mjs
+
+      - name: Keep it
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    name: Put online
+    needs: build
+    if: needs.build.outputs.on == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Put online
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

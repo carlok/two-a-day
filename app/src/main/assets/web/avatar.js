@@ -385,11 +385,16 @@ const Athlete = (() => {
       if (m0.bike) for (const x of [-38, 62]) put(V3(x, 6, 0), 12);
       return FIT[m0.id] = P3;
     }
-    const cr = V3(), cu = V3(), cf = V3(), look = (m, turn, aspect, pad, shift = 0) => {
+    const cr = V3(), cu = V3(), cf = V3(), look = (m, turn, aspect, pad, shift = 0, keep) => {
       const c = m.cam || [m.v === 'f' ? 16 : 32, 9], a = (c[0] + turn) * D2R, e = c[1] * D2R;
       cf.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); cr.set(Math.cos(a), 0, -Math.sin(a)); cu.crossVectors(cf, cr);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y, z, r] of reach(m)) { const u = x * cr.x + z * cr.z, v = x * cu.x + y * cu.y + z * cu.z; x0 = Math.min(x0, u - r); x1 = Math.max(x1, u + r); y0 = Math.min(y0, v - r); y1 = Math.max(y1, v + r); }
-      const span = Math.max(150, (y1 - y0) * pad, (x1 - x0) * pad / aspect), d = span / 2 / Math.tan(cam.fov / 2 * D2R), cx = (x0 + x1) / 2 - Math.min(span * aspect * shift, Math.max(0, span * aspect - (x1 - x0) * 1.15) / 2), cy = Math.min((y0 + y1) / 2, y0 + span / 2 - 4);
+      let span = Math.max(150, (y1 - y0) * pad, (x1 - x0) * pad / aspect), cx = (x0 + x1) / 2 - Math.min(span * aspect * shift, Math.max(0, span * aspect - (x1 - x0) * 1.15) / 2), cy = Math.min((y0 + y1) / 2, y0 + span / 2 - 4);
+      if (keep && .5 + (x0 - cx) / span / aspect < keep[0] && .5 - (y1 - cy) / span < keep[1]) { // the clock is in the top left corner: stand beside it, or lie below it, whichever leaves him larger
+        const beside = Math.max(span, (x1 - x0) / aspect / (1 - keep[0])), below = Math.max(span, (y1 - y0 + 4) / (1 - keep[1])), w = Math.min(beside, below, span * 1.3), out = x1 - x0 > w * aspect ? (x0 + x1) / 2 : x1 - w * aspect / 2; // never much smaller: then into the other corner
+        cx = w < Math.min(beside, below) ? out : beside <= below ? x0 - (keep[0] - .5) * w * aspect : (x0 + x1) / 2; span = w; cy = y0 + span / 2 - 4;
+      }
+      const d = span / 2 / Math.tan(cam.fov / 2 * D2R);
       cam.aspect = aspect; cam.position.copy(cf).multiplyScalar(d).addScaledVector(cr, cx).addScaledVector(cu, cy); cam.lookAt(cr.clone().multiplyScalar(cx).addScaledVector(cu, cy)); cam.updateProjectionMatrix();
       const k = a + .62; key.position.set(Math.sin(k) * 190, 300, Math.cos(k) * 190); rim.position.set(Math.sin(a + 3.6) * 200, 130, Math.cos(a + 3.6) * 200);
     };
@@ -401,7 +406,7 @@ const Athlete = (() => {
     return Object.assign(api, {
       palette(p) { for (const k in p) if (k[0] !== '_') mat(k).color.set(p[k]); hemi.color.set(p._sky); hemi.groundColor.set(p._ground); key.color.set(p._key); rim.color.set(p._rim); floor.material.color.set(p._shadow); floor.material.opacity = p._shade; mat('metal').metalness = .35; mat('metal').roughness = .45;  mat('eq').roughness = .5; },
       size(w, h, dpr) { if (w === W && h === H) return; W = w; H = h; r.setPixelRatio(dpr); r.setSize(w, h, false); },
-      draw(m, time, turn = 0, pad = 1.1, shift = 0) { cur = show(m, time, .5, 1); look(cur, turn, W / H, pad, shift); gaze(); r.render(scene, cam); },
+      draw(m, time, turn = 0, pad = 1.1, shift = 0, keep) { cur = show(m, time, .5, 1); look(cur, turn, W / H, pad, shift, keep); gaze(); r.render(scene, cam); },
       thumb(m, time, out) { const w = out.width, h = out.height, k = r.getPixelRatio(); cur = show(m, time, .5); look(cur, 0, w / h, 1.06); gaze(); r.setScissorTest(true); r.setScissor(0, 0, w / k, h / k); r.setViewport(0, 0, w / k, h / k); r.render(scene, cam); r.setScissorTest(false); r.setViewport(0, 0, W, H);
         const g = out.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); },
       canvas

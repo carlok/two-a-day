@@ -413,6 +413,7 @@ const LOOK = {
   am: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#14707f', sock: '#ffffff',  shoe: '#2b1640', sole: '#ffffff', lace: '#ffffff', eq: '#d6232a', eqd: '#8f161c', metal: '#4a4050', stripe: '#ffffff', prop: '#8f3f17', propd: '#57250f', _sky: '#fff6e8', _ground: '#e3b08a', _key: '#fff4e0', _rim: '#ffe0b0', _shadow: '#7a3b00', _shade: .3 },
   pm: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#ff6f59', sock: '#ffffff',  shoe: '#ffc83d', sole: '#ffffff', lace: '#3b2170', eq: '#ffc83d', eqd: '#b47c0a', metal: '#8d80ad', stripe: '#ffffff', prop: '#6a4bb8', propd: '#4a2f92', _sky: '#d9d0ff', _ground: '#6a48b4', _key: '#fff0dc', _rim: '#ff9a80', _shadow: '#12062e', _shade: .45 }
 };
+let clear = null; // the corner of the picture that belongs to the clock
 let Body = null, clock = 0, last = 0, shown = '', turn = 0, playing = !calm.matches, thumbs = {}, queue = [];
 function dress() { if (!Body) return; Body.palette(LOOK[S.slot]); thumbs = {}; }
 function load3D() {
@@ -445,9 +446,9 @@ function stageMove() {
 }
 function paint() {
   const [m, t] = peek ? [peek.m, peek.t] : stageMove(), box = peek ? $('ppic') : $('pic');
-  if (m.id !== shown) { shown = m.id; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : view === 'go' && S.i < 2 ? 'Drag to turn him' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
+  if (m.id !== shown) { shown = m.id; const b = box.getBoundingClientRect(), c = $('clock').getBoundingClientRect(), f = $('phase').getBoundingClientRect(); clear = view === 'go' && !peek && b.width ? [(c.right - b.left + 6) / b.width, (f.bottom - b.top + 4) / b.height] : null; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : view === 'go' && S.i < 2 ? 'Drag to turn him' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
   const time = playing ? t : t + telling(m);
-  if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17); } }
+  if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17, clear); } }
   else $('fig').innerHTML = figure(m, time);
 }
 const otherWay = () => view === 'go' && S.phase === 'work' && S.left <= prefs.work / 2 && BY[S.list[S.i]]?.way; // he turns round with you

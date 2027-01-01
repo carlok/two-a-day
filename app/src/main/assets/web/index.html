@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two a day</title>
+<meta name="claude:search" content="Random full-body workout picker for a morning and an evening session. Draws a warm-up and a main list from about 100 moves using the gear at hand (stick, dumbbells, kettlebell, cyclette, bench, barbell), and shows one move at a time with a 3D athlete you can turn and short cues. One clock runs the whole session with a countdown for each move, and stops on pause or skip. Swap or ban moves, or avoid the ones that load a sore joint. Keeps a two-a-day log. Orange by day, violet by night. Workout generator, exercise shuffle.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Two stages: an orange morning and a violet evening. Gear is always the brightest thing on them. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171020);--ink:light-dark(#2b1640,#f7efff);--soft:light-dark(#6a5a7a,#b7a8c8);--line:light-dark(#e6dfec,#3a2d4a);--tile:light-dark(#f5f0f8,#241931);--go:#d6232a;--goink:#fff;--hot:light-dark(#b8161d,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;
+--stage:#ffb938;--on:#2b1640;--fig:#2b1640;--far:#87583c;--top:#fff;--short:#14707f;--shortd:#4d7460;--shoe:#fff;--shoed:#ffe2ae;--band:#d6232a;--eq:#d6232a;--eqd:#a31a20;--metal:#5a3a52;--shine:#ff9a8d;--prop:#a8501a;--propd:#7c3710;--shade:#e99c1d}
+body[data-slot=pm]{--stage:#3b2170;--on:#fff;--fig:#ffe3c2;--far:#a98aa6;--top:#fff;--short:#ff6f59;--shortd:#a94c66;--shoe:#fff;--shoed:#bfb0d8;--band:#ff6f59;--eq:#ffc83d;--eqd:#d0940f;--metal:#cbbbe8;--shine:#fff3c9;--prop:#7f5fca;--propd:#5f42a6;--shade:#2c1757}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}body[data-slot=pm] .stage :focus-visible{outline-color:#fff}
+[hidden]{display:none!important}
+svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
+.btn{min-height:52px;border-radius:12px;padding:0 20px;font-weight:600;font-size:17px;background:var(--tile)}
+.btn.go{background:var(--go);color:var(--goink)}
+.ic{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--soft);flex:none}.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-slot="am">
+
+<style>
+#app{height:100%;display:grid;grid-template:calc(max(230px,37%) + var(--sat,0px)) minmax(0,1fr) auto/minmax(0,1fr)}
+#app[data-view=go]{grid-template-rows:calc(max(230px,47%) + var(--sat,0px)*.5) minmax(0,1fr) auto}
+.stage{position:relative;background:var(--stage);color:var(--on);overflow:hidden}
+.pic{position:absolute;inset:calc(var(--sat,0px)*.7) 0 0;touch-action:pan-y;cursor:grab}.pic:active{cursor:grabbing}
+.pic svg,.pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(16px + var(--sat,0px)) 20px 16px;pointer-events:none}.top button{pointer-events:auto}
+.top h1{font-size:clamp(34px,10vw,52px)}.top p{margin:2px 0 0;font-weight:500;line-height:1.25;max-width:8.5em}
+#app[data-view=go] .top h1{font-size:24px}#app[data-view=go] .top h1+p{display:inline}
+#clock{font:700 clamp(76px,23vw,112px)/.86 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums;max-width:none;margin:8px 0 4px}
+#phase{font-size:17px;font-weight:600;max-width:9em}
+#app.hold #clock{opacity:.45}
+#bar i{position:relative;overflow:hidden}#bar i b{position:absolute;inset:0;background:var(--on);transform-origin:0 0}
+#end{min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;background:color-mix(in srgb,var(--on) 12%,transparent)}
+.cap{position:absolute;z-index:1;inset:auto 20px 10px;margin:0;display:flex;flex-wrap:wrap;gap:0 12px;font-weight:600;font-size:15px;pointer-events:none}.cap span:last-child{font-weight:500}
+#bar{position:absolute;z-index:2;inset:var(--sat,0px) 0 auto;height:6px;display:flex;gap:2px}#bar i{flex:1;background:color-mix(in srgb,var(--on) 22%,transparent)}#bar i.d{background:var(--on)}#bar i.g{margin-left:6px}
+@media(min-width:900px){#app,#app[data-view=go]{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}.stage{grid-row:1/3}.stage>.pic{inset:12% 0 8%}}
+</style>
+<div id="app" data-view="ready">
+<section class="stage" aria-label="Exercise animation">
+  <div id="bar" hidden></div>
+  <div class="pic" id="pic"><svg id="fig" class="f" viewBox="-150 -216 300 232" role="img" aria-label=""></svg></div>
+  <div class="top"><div><h1 id="title">Morning</h1><p id="sub"></p><p id="clock" role="timer" hidden></p><p id="phase" hidden></p></div><button id="end" hidden>End</button></div>
+  <p class="cap"><span id="cap"></span><span id="hint"></span></p>
+</section>
+
+<style>
+.panel{overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 24px}
+.in{max-width:620px;margin:0 auto}
+.seg{display:flex;gap:4px;background:var(--tile);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-weight:600;padding:0 6px;line-height:1.15}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.panel h2{font-size:25px;margin:26px 0 10px}.panel h2:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);font-weight:500;color:var(--soft)}.chips [aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.note{color:var(--soft);margin:10px 0 0;font-size:15px}
+.note a{color:var(--hot);font-weight:500}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.steps label{display:block;font-weight:500;margin-bottom:6px}
+.step{display:flex;background:var(--tile);border-radius:12px}.step button{width:46px;height:48px;font-size:24px;font-weight:500;flex:none}
+.step input{flex:1;width:100%;border:0;background:none;text-align:center;font:700 26px/1 "Barlow Condensed",sans-serif;appearance:textfield}.step input::-webkit-inner-spin-button{display:none}
+.tog{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:10px;font-weight:500;cursor:pointer}
+.sw{appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}.sw::after{content:"";position:absolute;inset:3px auto 3px 3px;width:22px;border-radius:50%;background:#fff;transition:transform .15s}.sw:checked{background:var(--go)}.sw:checked::after{transform:translateX(18px)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 8px}.hd h2{margin:0}
+.link{min-height:44px;font-weight:600;color:var(--hot)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.list li.sep{padding:14px 0 6px;font-weight:600;color:var(--soft)}
+.mv{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 0;min-height:76px}
+.th{width:84px;height:66px;border-radius:9px;background:var(--stage);flex:none;overflow:hidden;position:relative}.th>*{position:absolute;inset:0;width:100%;height:100%}
+.mv b{display:block;font-weight:600;line-height:1.2}.mv small{display:block;color:var(--soft);font-size:14px;line-height:1.3;margin-top:2px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.week span{font-size:14px;color:var(--soft)}.week span.t{color:var(--ink);font-weight:600}
+.week button{height:44px;border-radius:9px;background:var(--tile);font:700 20px/1 "Barlow Condensed",sans-serif}
+.week .am.y{background:#ffb938;color:#2b1640}.week .pm.y{background:light-dark(#3b2170,#7f5fca);color:#fff}
+</style>
+<section class="panel" id="panel">
+<div class="in" id="ready">
+  <div class="seg" id="slots" role="group" aria-label="Session"></div>
+  <h2>Where are you?</h2>
+  <div class="seg" id="places" role="group" aria-label="Place"></div>
+  <div class="chips" id="gear" role="group" aria-label="Gear here"></div>
+  <p class="note" id="gearnote"></p>
+  <h2>How long?</h2>
+  <div class="steps">
+    <div><label for="warm">Warm-up moves</label><div class="step"><button data-step="warm,-1" aria-label="One less warm-up move">−</button><input id="warm" type="number" inputmode="numeric" min="0" max="15"><button data-step="warm,1" aria-label="One more warm-up move">+</button></div></div>
+    <div><label for="main">Exercises</label><div class="step"><button data-step="main,-5" aria-label="Five fewer exercises">−</button><input id="main" type="number" inputmode="numeric" min="1" max="60"><button data-step="main,5" aria-label="Five more exercises">+</button></div></div>
+    <div><label for="work">Seconds of work</label><div class="step"><button data-step="work,-5" aria-label="Five seconds less work">−</button><input id="work" type="number" inputmode="numeric" min="10" max="300"><button data-step="work,5" aria-label="Five seconds more work">+</button></div></div>
+    <div><label for="rest">Seconds to change</label><div class="step"><button data-step="rest,-5" aria-label="Five seconds less to change">−</button><input id="rest" type="number" inputmode="numeric" min="0" max="120"><button data-step="rest,5" aria-label="Five seconds more to change">+</button></div></div>
+  </div>
+  <p class="note" id="mins"></p>
+  <h2>Anything sore?</h2>
+  <div class="chips" id="sore" role="group" aria-label="Sore spots to spare"></div>
+  <p class="note">Leaves out moves that load it, until you switch it off. If something hurts while you move, stop.</p>
+  <label class="tog"><input type="checkbox" class="sw" id="quiet"> No jumping (kind to knees and neighbours)</label>
+  <label class="tog"><input type="checkbox" class="sw" id="sound"> Sounds: start, halfway, last three seconds</label>
+  <div class="hd"><h2>Today's draw</h2><button class="link" id="shuffle">Draw again</button></div>
+  <ul class="list" id="list"></ul>
+  <h2>Last seven days</h2>
+  <div class="week" id="week"></div>
+  <p class="note" id="weeknote"></p>
+  <p style="margin:18px 0 0"><button class="btn" id="openlib" style="width:100%"></button></p>
+  <p class="note" id="credits">© 2027 <a href="https://carlo.perassi.com">Carlo Perassi</a>. Free software, GPL-3.0-or-later: <a href="https://github.com/carlok/two-a-day">source code</a>. The athlete comes from MakeHuman (CC0), his beard is home-grown. Gear and shoes were modelled in Sculta. 3D by three.js, type is Barlow.<span id="ver"></span></p>
+</div>
+
+<style>
+#go h2{font-size:clamp(34px,9.4vw,50px);margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 12px;color:var(--soft);font-weight:500}.tags b{color:var(--hot);font-weight:600}
+.cues{margin:0;font-size:18px;line-height:1.4}.cues p{margin:0 0 6px}
+#skipnote{background:var(--tile);border-radius:12px;padding:10px 14px;margin:0 0 14px}#skipnote p{margin:0}#skipnote div{display:flex;flex-wrap:wrap;gap:0 18px}
+#next{margin:12px 0 0;color:var(--soft)}
+.foot{padding:10px 20px calc(12px + var(--sab,env(safe-area-inset-bottom,0px)));border-top:1px solid var(--line);background:var(--bg)}
+.foot>div{max-width:620px;margin:0 auto;display:flex;gap:10px}
+.foot .go{flex:1}#goFoot .btn{padding:0 14px}#skip{min-width:76px}.sq{width:52px;display:grid;place-items:center;flex:none}.sq svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#done h2{font-size:38px}
+</style>
+<div class="in" id="go" hidden>
+  <h2 id="name"></h2><div class="tags" id="tags"></div>
+  <div id="skipnote" hidden></div><div class="cues" id="cues"></div><p id="next"></p>
+</div>
+<div class="in" id="done" hidden><h2 id="dtitle"></h2><p id="dtext" style="font-size:18px;margin:8px 0 22px"></p><div class="week" id="week2"></div></div>
+</section>
+<footer class="foot">
+  <div id="readyFoot"><button class="btn go" id="start">Start</button></div>
+  <div id="goFoot" hidden><button class="btn sq" id="back" aria-label="Back to the previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn" id="skip">Skip</button><button class="btn sq" id="nextb" aria-label="On to the next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn go" id="run">Pause</button></div>
+  <div id="doneFoot" hidden><button class="btn" id="more">5 more</button><button class="btn go" id="close">Close</button></div>
+</footer>
+</div>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:none;max-height:none;margin:auto;overflow:hidden}
+dialog::backdrop{background:#170a24b0}
+#peek{border-radius:18px;width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto}
+#ppic{background:var(--stage);height:min(320px,42vh);position:relative}
+#peek .tx{padding:18px 20px 20px}#peek h3{font-size:34px}
+#peek .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#peek .row .btn{flex:1 1 140px}
+#lib{height:100%}#lib[open]{display:flex;flex-direction:column}
+#lib .hd{margin:0;padding:calc(12px + var(--sat,0px)) 12px 4px 20px}#lib h2{font-size:30px}
+#q{width:100%;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+#libgear{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:10px 20px}#libgear button{flex:none}
+#liblist{overflow-y:auto;flex:1;padding:0 20px calc(24px + var(--sab,0px))}
+</style>
+<dialog id="peek" aria-labelledby="pname"><div class="pic" id="ppic" style="inset:auto"></div>
+<div class="tx"><h3 id="pname"></h3><div class="tags" id="ptags"></div><div class="cues" id="pcues"></div>
+<div class="row"><button class="btn" id="pswap">Swap it</button><button class="btn" id="pban"></button><button class="btn go" id="pclose">Close</button></div></div></dialog>
+
+<dialog id="lib" aria-labelledby="libh"><div class="hd"><h2 id="libh">All moves</h2><button class="ic" id="libclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<div style="padding:4px 20px 0"><input id="q" type="search" placeholder="Search a move or a muscle" aria-label="Search moves"></div>
+<div class="chips" id="libgear" role="group" aria-label="Filter by gear"></div>
+<ul class="list" id="liblist"></ul></dialog>
+
+<script src="moves.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const GEAR = { stick: 'Stick', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', bike: 'Cyclette', bench: 'Bench', barbell: 'Barbell' };
+const PLACES = { home: 'Home', gym: 'Bench press', none: 'No gear' };
+const SLOT = { am: 'Morning', pm: 'Evening' };
+const SORE = { neck: 'Neck', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', back: 'Lower back', hip: 'Hip', knee: 'Knee', ankle: 'Ankle' };
+// Which moves load which spot. Anything not listed is gentle on all of them.
+const LOADS = {
+  neck: 'neck-tilts stick-twist stick-morning stick-lunge bicycle hollow flutter superman-pull swimmers kb-halo hip-thrust bb-thrust glute-bridge single-bridge stick-situp pike bb-press db-press',
+  shoulder: 'arm-circles worlds-greatest inchworm squat-reach stick-pass stick-side stick-kayak stick-twist stick-overhead kb-swing push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps db-lateral kb-press kb-halo stick-press bb-bench bb-close bb-press superman-pull swimmers reverse-plank db-revfly db-pullover renegade kb-highpull side-plank taps bench-tucks kb-windmill stick-situp jacks climbers burpee boxing db-thruster db-curlpress side-bends',
+  elbow: 'push-up pike plank-up incline-push decline-push dips db-floor db-bench db-press db-triceps kb-press bb-bench bb-close bb-press db-row db-one-row db-curl renegade kb-row kb-highpull bb-row bb-curl burpee boxing db-thruster db-curlpress elbow-press stick-press',
+  wrist: 'cat-cow inchworm worlds-greatest push-up pike plank-up incline-push decline-push dips bird-dog taps climbers burpee reverse-plank renegade bench-tucks kb-swing kb-highpull bb-curl bb-bench bb-close bb-press',
+  back: 'inchworm toe-sky stick-morning hinge-drill single-hinge db-rdl kb-swing kb-deadlift bb-rdl bb-thrust superman-pull swimmers db-row db-revfly kb-row kb-highpull bb-row leg-raise hollow flutter bicycle seated-twist db-twist stick-situp bench-tucks kb-windmill burpee renegade bb-press hip-circles',
+  hip: 'hip-circles leg-swings worlds-greatest side-lunge reverse-lunge split-squat db-lunge stick-lunge bulgarian step-up db-step-up kb-sumo kb-highpull single-hinge hip-thrust bb-thrust leg-raise flutter climbers high-knees skaters kb-march farmer burpee kb-swing',
+  knee: 'squat-reach worlds-greatest squat reverse-lunge split-squat side-lunge db-goblet db-lunge db-step-up step-up bulgarian kb-goblet kb-sumo stick-overhead stick-lunge jacks high-knees butt-kicks burpee skaters squat-jump bike-sprint bike-climb db-thruster kb-highpull cat-cow bird-dog db-one-row climbers',
+  ankle: 'calf-raise side-lunge reverse-lunge split-squat bulgarian step-up db-step-up db-lunge stick-lunge jacks high-knees butt-kicks burpee skaters squat-jump climbers inchworm squat-reach kb-march farmer march'
+};
+for (const k in LOADS) LOADS[k] = new Set(LOADS[k].split(' '));
+const mmss = t => { t = Math.max(0, Math.ceil(t - .001)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const PARTS = ['legs', 'push', 'hinge', 'pull', 'core', 'cardio'];
+const SWAP = '<svg viewBox="0 0 24 24"><path d="M4 8h13l-4-4M20 16H7l4 4"/></svg>';
+const LS = 'two-a-day:v1';
+const Host = window.Host; // the Android shell, when there is one
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const gearOf = m => m.g ? m.g.split(' ') : [];
+const num = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const moves = n => n + (n === 1 ? ' move' : ' moves');
+
+/* ---------- what is remembered ---------- */
+const cleanPrefs = p => ({
+  place: PLACES[p?.place] ? p.place : 'home',
+  home: Array.isArray(p?.home) ? p.home.filter(g => GEAR[g]) : ['stick', 'dumbbell', 'kettlebell', 'bike', 'bench'],
+  gym: Array.isArray(p?.gym) ? p.gym.filter(g => GEAR[g]) : ['bench', 'barbell'],
+  warm: num(p?.warm ?? 7, 0, 15, 7), main: num(p?.main ?? 20, 1, 60, 20), work: num(p?.work ?? 50, 10, 300, 50), rest: num(p?.rest ?? 10, 0, 120, 10), quiet: !!p?.quiet, sound: p?.sound !== false,
+  sore: Array.isArray(p?.sore) ? p.sore.filter(k => SORE[k]) : [],
+  ban: Array.isArray(p?.ban) ? p.ban.filter(i => BY[i]) : [], t: Number(p?.t) || 0
+});
+const cleanLog = e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && SLOT[e.s] ? { d: e.d, s: e.s, n: num(e.n, 0, 999, 0), sec: num(e.sec ?? 0, 0, 86400, 0), hand: !!e.hand, moves: (Array.isArray(e.moves) ? e.moves : []).filter(i => BY[i]), t: Number(e.t) || 0 } : null;
+let prefs, log = {}, S, view = 'ready', note = null, peek = null, libGear = '', synced = false;
+const remote = { pref: null, logs: null, q: {} };
+
+function keep() { try { localStorage.setItem(LS, JSON.stringify({ prefs, log, S })); } catch { } }
+function push(key, ref, data) {
+  if (!ref) return;
+  remote.q[key] = (remote.q[key] || Promise.resolve()).then(() => ref.set(data)).catch(() => { synced = false; drawWeek(); });
+}
+function savePrefs() { prefs.t = Date.now(); keep(); push('prefs', remote.pref, { ...prefs }); }
+function saveLog(e) { e.t = Date.now(); log[e.d + '-' + e.s] = e; keep(); if (remote.logs) push(e.d + e.s, remote.logs.doc(e.d + '-' + e.s), { ...e }); }
+
+async function connect() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const id = db && await user?.id();
+    if (!id) return;
+    const root = 'data/users/' + id, off = () => { synced = false; remote.pref = remote.logs = null; drawWeek(); };
+    let p1 = true, l1 = true;
+    const pref = db.doc(root + '/prefs'), logs = db.doc(root + '/two-a-day').collection('log');
+    pref.onSnapshot(s => {
+      const d = s.exists ? cleanPrefs(s.data()) : null;
+      if (d && d.t > prefs.t) { prefs = d; keep(); if (view === 'ready' && !S.on && !peek && !$('lib').open) { S = draw(S.slot); render(); } }
+      if (!s.metadata.fromCache && p1) { p1 = false; remote.pref = pref; if (prefs.t > (d?.t || 0)) push('prefs', pref, { ...prefs }); }
+    }, off);
+    logs.orderBy('t', 'desc').limit(90).onSnapshot(q => {
+      const seen = {};
+      for (const x of q.docs) { const e = cleanLog(x.data()); if (!e) continue; const k = e.d + '-' + e.s; seen[k] = e.t; if (!log[k] || e.t > log[k].t) log[k] = e; }
+      keep();
+      if (!q.metadata.fromCache && l1) { l1 = false; remote.logs = logs; synced = true; for (const k in log) if (log[k].t > (seen[k] || 0) && log[k].t > Date.now() - 30 * 864e5) push(k, logs.doc(k), { ...log[k] }); }
+      if (view === 'ready') drawSlots(); drawWeek();
+    }, off);
+  } catch { synced = false; }
+}
+
+/* ---------- drawing a session ---------- */
+const here = () => (prefs.place === 'none' ? [] : prefs[prefs.place]).filter(g => !(S?.off || []).includes(g));
+const fits = m => { const h = here(); return gearOf(m).every(g => h.includes(g)) && !prefs.ban.includes(m.id) && !(prefs.quiet && m.hi) && !prefs.sore.some(k => LOADS[k].has(m.id)); };
+function ages() {
+  const a = {}, keys = Object.keys(log).filter(k => log[k].n > 0).sort((x, y) => log[y].t - log[x].t).slice(0, 12);
+  keys.forEach((k, i) => log[k].moves.forEach(id => a[id] ??= i)); return a;
+}
+function pick(part, used, prev, old) {
+  const age = ages(), fam = {}; used.forEach(id => { const f = BY[id].fam; if (f) fam[f] = (fam[f] || 0) + 1; });
+  const ok = MOVES.filter(m => (part === 'warm' ? m.w : m.p === part) && fits(m) && m.id !== old);
+  let c = ok.filter(m => !used.includes(m.id) && !(m.fam === 'bike' && fam.bike > 1));
+  if (!c.length) { // everything in this group is used: take the least repeated, never twice in a row
+    const n = id => used.filter(x => x === id).length, rest = ok.length ? ok : MOVES.filter(m => m.p !== 'warm' && fits(m) && m.id !== old), r2 = rest.filter(m => m.id !== prev), base = r2.length ? r2 : rest;
+    const lo = Math.min(...base.map(m => n(m.id))); c = base.filter(m => n(m.id) === lo);
+  }
+  if (!c.length) return null;
+  const last = prev && BY[prev].fam, w = c.map(m => (.12 + Math.min(age[m.id] ?? 10, 10) / 10) * (m.g ? 1.5 : 1) * (.35 ** (fam[m.fam] || 0)) * (m.light ? .4 : 1) * (m.fam && m.fam === last ? .05 : 1));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < c.length; i++) if ((r -= w[i]) <= 0) return c[i].id;
+  return c[c.length - 1].id;
+}
+const mix6 = avoid => { const a = [...PARTS]; for (let i = 5; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a[0] === avoid) a.push(a.shift()); return a; };
+function addMain(s, n) { let bag = []; while (n-- > 0) { if (!bag.length) bag = mix6(s.parts[s.parts.length - 1]); const part = bag.shift(), id = pick(part, s.list, s.list[s.list.length - 1]); if (!id) break; s.list.push(id); s.parts.push(part); } }
+function addWarm(s, n) {
+  const a = []; for (let i = 0; i < n; i++) { const id = pick('warm', a, a[a.length - 1]); if (id) a.push(id); }
+  const first = a.findIndex(i => BY[i].pulse); if (first > 0) a.unshift(a.splice(first, 1)[0]); // get warm first, then move the joints
+  s.list = a; s.parts = a.map(() => 'warm'); s.warm = a.length;
+}
+function draw(slot) { S = { slot, date: day(), list: [], parts: [], warm: 0, i: 0, skips: 0, on: false, off: [], run: false, phase: 'ready', left: 0, sec: 0 }; addWarm(S, prefs.warm); addMain(S, prefs.main); return S; }
+function replace(i) { const id = pick(S.parts[i], S.list, S.list[i - 1], S.list[i]); if (id) S.list[i] = id; return id; }
+function refit(from) { for (let i = from; i < S.list.length; i++) if (!fits(BY[S.list[i]])) replace(i); }
+
+/* ---------- screens ---------- */
+const thumb = m => `<span class="th" data-th="${m.id}">${Body ? '' : `<svg class="f" viewBox="-150 -216 300 232" aria-hidden="true">${still(m)}</svg>`}</span>`;
+const gearText = m => gearOf(m).map(g => GEAR[g]).join(' + ') || 'No gear';
+const tagHTML = m => `<span>${gearText(m)}</span><span>${m.m}</span>${m.sd ? '<b>Change side halfway</b>' : ''}`;
+const cueHTML = m => m.c.map(c => `<p>${c}</p>`).join('');
+const row = (m, btn, attr) => `<li><button class="mv" ${attr}>${thumb(m)}<span><b>${m.n}</b><small>${gearText(m)} · ${m.m}</small></span></button>${btn}</li>`;
+const press = (o, on, key) => Object.entries(o).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${on(k)}">${v}</button>`).join('');
+const didIt = (d, s) => (log[d + '-' + s]?.n || 0) > 0;
+
+function drawSlots() { $('slots').innerHTML = press({ am: SLOT.am + (didIt(day(), 'am') ? ' ✓' : ''), pm: SLOT.pm + (didIt(day(), 'pm') ? ' ✓' : '') }, k => k === S.slot, 'slot'); }
+function drawWeek() {
+  const d = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); return x; });
+  const cell = s => d.map(x => { const k = day(x), e = log[k + '-' + s], y = e?.n > 0; return `<button class="${s}${y ? ' y' : ''}" data-cell="${k} ${s}" aria-pressed="${y}" aria-label="${x.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}, ${SLOT[s].toLowerCase()}${y ? ', done' : ''}">${y ? (e.hand || !e.sec ? '✓' : Math.max(1, Math.round(e.sec / 60))) : ''}</button>`; }).join('');
+  $('week').innerHTML = $('week2').innerHTML = d.map((x, i) => `<span${i === 6 ? ' class="t"' : ''}>${x.toLocaleDateString('en', { weekday: 'short' })}</span>`).join('') + cell('am') + cell('pm');
+  const n = d.reduce((a, x) => a + didIt(day(x), 'am') + didIt(day(x), 'pm'), 0);
+  $('weeknote').textContent = `${n} of 14 sessions. Minutes of each: mornings above, evenings below. Tap a box to fix it by hand. ` + (synced ? 'Saved to your Claude account.' : 'Saved on this device.');
+}
+function drawList() {
+  const sw = i => `<button class="ic" data-swap="${i}" aria-label="Swap ${BY[S.list[i]].n}">${SWAP}</button>`;
+  $('list').innerHTML = S.list.map((id, i) => (i === 0 && S.warm ? `<li class="sep">Warm-up</li>` : '') + (i === S.warm ? `<li class="sep">Exercises</li>` : '') + row(BY[id], sw(i), `data-peek="${i}"`)).join('');
+  wantThumbs();
+}
+function drawMins() {
+  const n = S.list.length;
+  $('mins').innerHTML = `<b>${mmss(n * slotSec())} in all.</b> One clock runs from start to finish and stops only when you pause, skip or end.`;
+  $('sub').textContent = `${S.warm} warm-up + ${n - S.warm} exercises, ${Math.round(n * slotSec() / 60)} min`;
+}
+function drawReady() {
+  drawSlots();
+  $('places').innerHTML = press(PLACES, k => k === prefs.place, 'place');
+  const none = prefs.place === 'none'; $('gear').hidden = none;
+  if (!none) $('gear').innerHTML = press(GEAR, k => prefs[prefs.place].includes(k), 'gear');
+  $('gearnote').textContent = none ? 'Floor and bodyweight only.' : 'Tap to add or remove gear. Each place remembers its own.';
+  for (const k of ['warm', 'main', 'work', 'rest']) if (document.activeElement !== $(k)) $(k).value = prefs[k];
+  $('sore').innerHTML = press(SORE, k => prefs.sore.includes(k), 'sore');
+  $('quiet').checked = prefs.quiet; $('sound').checked = prefs.sound;
+  $('openlib').textContent = `Browse all ${MOVES.length} moves`;
+  drawMins(); drawList(); drawWeek();
+}
+const slotSec = () => prefs.work + prefs.rest;
+const toGo = () => S.left + (S.phase === 'ready' ? prefs.work : 0) + (S.list.length - S.i - 1) * slotSec();
+function drawClock() { // called four times a second, so it only touches what changes
+  const m = BY[S.list[S.i]], ready = S.phase === 'ready', set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  set('clock', mmss(S.left)); $('app').classList.toggle('hold', !S.run);
+  set('phase', !S.run ? (S.sec ? 'On hold' : 'Ready when you are') : ready ? 'Get ready' : m.sd && S.left <= prefs.work / 2 ? 'Other side' : m.sd ? 'First side' : 'Go');
+  set('run', S.run ? 'Pause' : S.sec ? 'Go on' : 'Start');
+  set('next', (S.list[S.i + 1] ? `Then: ${BY[S.list[S.i + 1]].n}${BY[S.list[S.i + 1]].g ? ' (' + gearText(BY[S.list[S.i + 1]]).toLowerCase() + ')' : ''}. ` : 'This is the last one. ') + `${mmss(S.sec)} done, ${mmss(toGo())} to go.`);
+  const now = $('bar').children[S.i]?.firstChild; if (now) now.style.transform = `scaleX(${ready ? 0 : 1 - S.left / prefs.work})`;
+}
+function drawGo() {
+  const m = BY[S.list[S.i]], w = S.i < S.warm;
+  $('title').textContent = w ? `Warm-up ${S.i + 1} of ${S.warm}` : `Exercise ${S.i - S.warm + 1} of ${S.list.length - S.warm}`; $('sub').textContent = '';
+  $('name').textContent = m.n; $('tags').innerHTML = tagHTML(m); $('cues').innerHTML = cueHTML(m);
+  $('back').disabled = !S.i; $('back').style.opacity = S.i ? 1 : .4;
+  $('bar').innerHTML = S.list.map((_, i) => `<i class="${i < S.i ? 'd' : ''}${i === S.warm && i ? ' g' : ''}"><b style="transform:scaleX(0)"></b></i>`).join('');
+  $('skipnote').hidden = !note;
+  if (note) { const o = BY[note.old], hurts = Object.keys(SORE).filter(k => LOADS[k].has(o.id) && !prefs.sore.includes(k));
+    $('skipnote').innerHTML = `<p>Swapped out: ${o.n}. The clock is waiting.</p><div><button class="link" data-undo>Undo</button><button class="link" data-drop>One move less</button>${gearOf(o).filter(g => here().includes(g)).map(g => `<button class="link" data-nogear="${g}">No ${GEAR[g].toLowerCase()} today</button>`).join('')}<button class="link" data-noban="${o.id}">Never suggest it</button></div>` +
+      (hurts.length ? `<p>Did it hurt? Spare your:</p><div class="chips">${hurts.map(k => `<button data-hurt="${k}" aria-pressed="false">${SORE[k].toLowerCase()}</button>`).join('')}</div>` : ''); }
+  drawClock(); $('panel').scrollTop = 0;
+}
+function drawDone() {
+  $('title').textContent = 'Done'; $('sub').textContent = '';
+  $('dtitle').textContent = `${SLOT[S.slot]}: ${mmss(S.sec)}`;
+  $('dtext').textContent = `${moves(S.i)}${S.skips ? `, ${S.skips} swapped` : ''}. ` + (didIt(S.date, S.slot === 'am' ? 'pm' : 'am') ? 'That makes two today.' : S.slot === 'am' ? 'See you this evening for a different set.' : 'One session in the book for today.');
+  $('more').textContent = S.i >= S.list.length ? '5 more' : 'Keep going'; drawWeek(); $('panel').scrollTop = 0;
+}
+function render() {
+  const slot = document.body.dataset.slot !== S.slot; document.body.dataset.slot = S.slot; $('app').dataset.view = view;
+  for (const v of ['ready', 'go', 'done']) { $(v).hidden = view !== v; $(v + 'Foot').hidden = view !== v; }
+  $('end').hidden = $('bar').hidden = $('clock').hidden = $('phase').hidden = view !== 'go'; $('app').classList.remove('hold');
+  if (slot) dress(); Host?.slot(S.slot);
+  if (view === 'ready') { $('title').textContent = SLOT[S.slot]; drawReady(); } else if (view === 'go') drawGo(); else drawDone();
+  clock = 0; turn = 0; shown = ''; playing = !calm.matches; paint(); keep();
+}
+
+/* ---------- the athlete (3D, with the flat figure as a stand-in) ---------- */
+const LOOK = {
+  am: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#14707f', sock: '#ffffff',  shoe: '#2b1640', sole: '#ffffff', lace: '#ffffff', eq: '#d6232a', eqd: '#8f161c', metal: '#4a4050', stripe: '#ffffff', prop: '#8f3f17', propd: '#57250f', _sky: '#fff6e8', _ground: '#e3b08a', _key: '#fff4e0', _rim: '#ffe0b0', _shadow: '#7a3b00', _shade: .3 },
+  pm: { skin: '#ffffff', face: '#ffffff', top: '#ffffff', short: '#ff6f59', sock: '#ffffff',  shoe: '#ffc83d', sole: '#ffffff', lace: '#3b2170', eq: '#ffc83d', eqd: '#b47c0a', metal: '#8d80ad', stripe: '#ffffff', prop: '#6a4bb8', propd: '#4a2f92', _sky: '#d9d0ff', _ground: '#6a48b4', _key: '#fff0dc', _rim: '#ff9a80', _shadow: '#12062e', _shade: .45 }
+};
+let Body = null, clock = 0, last = 0, shown = '', turn = 0, playing = !calm.matches, thumbs = {}, queue = [];
+function dress() { if (!Body) return; Body.palette(LOOK[S.slot]); thumbs = {}; }
+function load3D() {
+  const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
+  Promise.all([add('three.min.js'), add('avatar-data.js')]).then(() => { window.AV = AV; return add('avatar.js'); }).then(() => {
+    const c = document.createElement('canvas'), B = Athlete?.create(c); if (!B) return;
+    c.setAttribute('role', 'img'); c.addEventListener('webglcontextlost', e => { e.preventDefault(); Body = null; c.remove(); $('fig').removeAttribute('hidden'); $('hint').textContent = ''; if (view === 'ready') drawList(); });
+    Body = B; dress(); $('fig').setAttribute('hidden', ''); (peek ? $('ppic') : $('pic')).append(c); shown = '';
+    if (view === 'ready') drawList(); if ($('lib').open) drawLib(); paint();
+  }).catch(() => { });
+}
+function wantThumbs() {
+  if (!Body) return; queue = [...document.querySelectorAll('[data-th]:empty')];
+}
+function fillThumbs(n) {
+  while (n-- > 0 && queue.length) {
+    const el = queue.shift(); if (!el.isConnected || el.firstChild) { n++; continue; }
+    const id = el.dataset.th, m = BY[id]; let src = thumbs[id];
+    if (!src) { src = thumbs[id] = document.createElement('canvas'); src.width = 168; src.height = 132; Body.thumb(m, telling(m), src); } else n++;
+    const c = document.createElement('canvas'); c.width = 168; c.height = 132; c.getContext('2d').drawImage(src, 0, 0); el.append(c);
+  }
+}
+const telling = m => m.wave ? 0 : keyTime(m, m.k ? (m.tk ?? 1) : 1);
+function stageMove() {
+  if (view === 'go') return [BY[S.list[S.i]], clock];
+  if (view === 'done') return [Body ? Athlete.CHEER : BY.jacks, clock];
+  if (!S.list.length) return [BY.march, clock];
+  if (Body && clock < 4.5) return [Athlete.HELLO, clock]; // he says hello, then shows what is coming
+  const t = Body ? clock - 4.5 : clock; return [BY[S.list[Math.floor(t / 5) % S.list.length]], t % 5];
+}
+function paint() {
+  const [m, t] = peek ? [peek.m, peek.t] : stageMove(), box = peek ? $('ppic') : $('pic');
+  if (m.id !== shown) { shown = m.id; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : view === 'go' && S.i < 2 ? 'Drag to turn him' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
+  const time = playing ? t : t + telling(m);
+  if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17); } }
+  else $('fig').innerHTML = figure(m, time);
+}
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = (now - last) / 1000; if (dt < .028) return; last = now;
+  if (document.hidden || !S) return;
+  if (playing) { if (peek) peek.t += Math.min(dt, .1); else clock += Math.min(dt, .1); }
+  paint();
+}
+for (const id of ['pic', 'ppic']) { // drag turns him, a tap pauses or plays
+  let x = null, moved = 0; const el = $(id);
+  el.addEventListener('pointerdown', e => { x = e.clientX; moved = 0; el.setPointerCapture?.(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (x === null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); turn -= d * .6; });
+  el.addEventListener('pointerup', () => { if (x !== null && moved < 5) { playing = !playing; if (playing) { if (peek) peek.t = 0; else if (view === 'go') clock = 0; } shown = ''; } x = null; });
+  el.addEventListener('pointercancel', () => { x = null; });
+}
+
+/* ---------- doing things ---------- */
+let lock = null;
+async function awake(on) { if (Host) return Host.awake(on); try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { } }
+function record() { saveLog({ d: S.date, s: S.slot, n: Math.max(1, (S.base?.n || 0) + S.i), sec: Math.round((S.base?.sec || 0) + S.sec), hand: false, moves: [...(S.base?.moves || []), ...S.list.slice(0, S.i)] }); }
+function start() {
+  if (!S.list.length) return;
+  S.on = true; S.i = 0; S.skips = 0; S.sec = 0; const e = log[S.date + '-' + S.slot]; S.base = e && e.n > 0 && !e.hand ? { n: e.n, sec: e.sec, moves: e.moves } : null;
+  note = null; view = 'go'; enter(); run(true); render();
+}
+/* The session clock. Real time drives it, so it stays right if the phone naps. */
+let beat = 0, ears = null;
+function enter() { S.phase = prefs.rest ? 'ready' : 'work'; S.left = prefs.rest || prefs.work; }
+function run(on) {
+  S.run = on; beat = Date.now(); awake(on);
+  if (on && prefs.sound) try { ears ??= new (window.AudioContext || window.webkitAudioContext)(); ears.resume(); } catch { }
+  if (view === 'go') { if (on) note = null; $('skipnote').hidden = !note; drawClock(); } keep();
+}
+function beep(notes) { // [pitch, when, length]
+  if (!prefs.sound || !ears || ears.state !== 'running') return;
+  for (const [f, at, len] of notes) { const o = ears.createOscillator(), g = ears.createGain(), t = ears.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ears.destination); o.start(t); o.stop(t + len + .02); }
+}
+function pulse() {
+  if (!S?.run || view !== 'go') return;
+  let dt = Math.max(0, (Date.now() - beat) / 1000), moved = false; beat = Date.now(); const live = dt < 2;
+  while (dt > 0) {
+    const was = S.left, step = Math.min(dt, S.left), m = BY[S.list[S.i]]; S.left -= step; S.sec += step; dt -= step;
+    if (live) { const c = Math.ceil(S.left); if (c < Math.ceil(was) && c > 0 && c <= 3) beep([[660, 0, .12]]); if (m.sd && S.phase === 'work' && was > prefs.work / 2 && S.left <= prefs.work / 2) beep([[784, 0, .18], [784, .2, .3]]); }
+    if (S.left > .001) break;
+    moved = true;
+    if (S.phase === 'ready') { S.phase = 'work'; S.left = prefs.work; if (live) beep([[1047, 0, .45]]); }
+    else { if (live) beep([[784, 0, .15], [523, .16, .4]]); S.i++; if (S.i >= S.list.length) { if (live) beep([[523, .5, .2], [659, .7, .2], [784, .9, .6]]); return finish(); } enter(); note = null; render(); }
+  }
+  drawClock(); if (moved || Math.floor(S.sec) % 5 === 0) keep();
+}
+setInterval(pulse, 200);
+function finish() { S.run = false; view = 'done'; awake(false); if (S.i || S.sec > 20) record(); S.on = S.i < S.list.length; render(); }
+function next() { note = null; S.i++; if (S.i >= S.list.length) finish(); else { enter(); render(); } }
+function skip() { const old = S.list[S.i]; if (!replace(S.i)) return; S.skips++; run(false); enter(); note = { old, i: S.i }; render(); }
+function change(fn) { fn(); savePrefs(); draw(S.slot); render(); }
+function resize(k, v) {
+  prefs[k] = v; savePrefs();
+  if (k === 'main') { const want = S.warm + v; if (S.list.length > want) S.list.length = S.parts.length = want; else addMain(S, want - S.list.length); }
+  else { const rest = S.list.slice(S.warm), parts = S.parts.slice(S.warm), had = S.list.slice(0, S.warm);
+    if (v <= had.length) had.length = v; else while (had.length < v) { const id = pick('warm', had, had[had.length - 1]); if (!id) break; had.push(id); }
+    S.list = [...had, ...rest]; S.parts = [...had.map(() => 'warm'), ...parts]; S.warm = had.length; }
+  drawMins(); drawList(); keep();
+}
+function setNum(k, v) { if (k === 'work' || k === 'rest') { prefs[k] = v; savePrefs(); drawMins(); } else resize(k, v); }
+function ban(id, yes) { prefs.ban = yes ? [...new Set([...prefs.ban, id])] : prefs.ban.filter(x => x !== id); savePrefs(); }
+function openPeek(m, i) {
+  peek = { m, i, t: 0 }; turn = 0; shown = ''; playing = !calm.matches;
+  $('pname').textContent = m.n; $('ptags').innerHTML = tagHTML(m); $('pcues').innerHTML = cueHTML(m);
+  $('pswap').hidden = i === undefined; $('pban').textContent = prefs.ban.includes(m.id) ? 'Suggest it again' : 'Never suggest it';
+  $('ppic').append(Body ? Body.canvas : $('fig')); if (!$('peek').open) $('peek').showModal(); paint();
+}
+function drawLib() {
+  $('libgear').innerHTML = press({ '': 'All', none: 'No gear', ...GEAR }, k => k === libGear, 'lg');
+  const q = $('q').value.trim().toLowerCase();
+  const L = MOVES.filter(m => (!libGear || (libGear === 'none' ? !m.g : gearOf(m).includes(libGear))) && (!q || (m.n + ' ' + m.m + ' ' + gearText(m)).toLowerCase().includes(q)));
+  $('liblist').innerHTML = L.length ? L.map(m => row(m, `<input type="checkbox" class="sw" data-ban="${m.id}" aria-label="Suggest ${m.n}" ${prefs.ban.includes(m.id) ? '' : 'checked'}>`, `data-see="${m.id}"`)).join('') : '<li class="sep">Nothing matches. Try another word or gear.</li>';
+  wantThumbs();
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.slot) { if (d.slot !== S.slot) { draw(d.slot); render(); } }
+  else if (d.place) change(() => prefs.place = d.place);
+  else if (d.gear) change(() => { const a = prefs[prefs.place]; prefs[prefs.place] = a.includes(d.gear) ? a.filter(g => g !== d.gear) : [...a, d.gear]; });
+  else if (d.step) { const [k, n] = d.step.split(','), el = $(k), v = k === 'main' && prefs.main < 5 && +n > 0 ? 5 : prefs[k] + +n; el.value = num(v, +el.min, +el.max, prefs[k]); setNum(k, +el.value); }
+  else if (d.swap) { replace(+d.swap); drawList(); keep(); }
+  else if (d.peek) openPeek(BY[S.list[+d.peek]], +d.peek);
+  else if (d.see) openPeek(BY[d.see]);
+  else if (d.lg !== undefined) { libGear = d.lg; drawLib(); $('liblist').scrollTop = 0; }
+  else if (d.cell) { const [k, s] = d.cell.split(' '), e = log[k + '-' + s]; saveLog(e?.n > 0 ? { d: k, s, n: 0, hand: true, moves: [] } : { d: k, s, n: 1, hand: true, moves: [] }); if (view === 'ready') drawSlots(); drawWeek(); }
+  else if (d.nogear) { S.off = [...(S.off || []), d.nogear]; note = null; refit(S.i); render(); }
+  else if (d.noban) { ban(d.noban, true); note = null; refit(S.i); render(); }
+  else if (d.sore) change(() => prefs.sore = prefs.sore.includes(d.sore) ? prefs.sore.filter(k => k !== d.sore) : [...prefs.sore, d.sore]);
+  else if (d.hurt) { prefs.sore = [...prefs.sore, d.hurt]; savePrefs(); refit(S.i); const n = note; render(); note = n; drawGo(); }
+  else if (d.drop !== undefined) { S.list.splice(S.i, 1); S.parts.splice(S.i, 1); if (S.i < S.warm) S.warm--; S.skips--; note = null; if (S.i >= S.list.length) finish(); else { enter(); render(); } }
+  else if (d.undo !== undefined) { S.list[note.i] = note.old; S.skips--; note = null; render(); }
+});
+$('start').onclick = start; $('nextb').onclick = next; $('skip').onclick = skip; $('run').onclick = () => run(!S.run);
+$('back').onclick = () => { if (S.i) { note = null; S.i--; enter(); render(); } };
+$('end').onclick = () => { note = null; if (S.i || S.sec > 20) finish(); else { S.on = S.run = false; view = 'ready'; awake(false); render(); } };
+$('more').onclick = () => { const old = S.i >= S.list.length; if (old) { addMain(S, 5); enter(); } if (S.i < S.list.length) { S.on = true; view = 'go'; run(true); render(); } };
+$('close').onclick = () => { draw(S.slot === 'am' && didIt(day(), 'am') ? 'pm' : S.slot); view = 'ready'; $('panel').scrollTop = 0; render(); };
+$('shuffle').onclick = () => { draw(S.slot); render(); };
+$('quiet').onchange = e => change(() => prefs.quiet = e.target.checked); $('sound').onchange = e => { prefs.sound = e.target.checked; savePrefs(); };
+for (const k of ['warm', 'main', 'work', 'rest']) $(k).onchange = e => { const v = num(e.target.value, +e.target.min, +e.target.max, prefs[k]); e.target.value = v; setNum(k, v); };
+$('openlib').onclick = () => { drawLib(); $('lib').showModal(); };
+$('libclose').onclick = () => $('lib').close(); $('q').oninput = drawLib;
+$('liblist').onchange = e => { const id = e.target.dataset.ban; if (id) ban(id, !e.target.checked); };
+$('lib').addEventListener('close', () => { if (view === 'ready') { refit(0); render(); } });
+$('pclose').onclick = () => $('peek').close();
+$('peek').addEventListener('close', () => { peek = null; turn = 0; shown = ''; $('pic').append(Body ? Body.canvas : $('fig')); paint(); });
+$('peek').addEventListener('click', e => { if (e.target === $('peek')) $('peek').close(); });
+$('pswap').onclick = () => { const i = peek.i; if (replace(i)) { drawList(); keep(); openPeek(BY[S.list[i]], i); } };
+$('pban').onclick = () => {
+  const { m, i } = peek, was = prefs.ban.includes(m.id); ban(m.id, !was);
+  const c = $('liblist').querySelector(`[data-ban="${m.id}"]`); if (c) c.checked = was;
+  if (i !== undefined && !was) { refit(0); drawList(); keep(); $('peek').close(); } else $('pban').textContent = was ? 'Never suggest it' : 'Suggest it again';
+};
+document.addEventListener('keydown', e => {
+  if (view !== 'go' || e.target.closest('input,dialog')) return;
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); run(!S.run); } else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') $('back').click(); else if (e.key.toLowerCase() === 's') skip();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'go' && S.run) awake(true); });
+
+/* ---------- Android shell ---------- */
+window.setInsets = (t, b) => { const r = document.documentElement.style; r.setProperty('--sat', t + 'px'); r.setProperty('--sab', b + 'px'); };
+window.goBack = () => { // the system Back button; false means leave the app
+  if ($('peek').open) $('peek').close(); else if ($('lib').open) $('lib').close();
+  else if (view === 'go') S.i ? $('back').click() : $('end').click(); else if (view === 'done') $('close').click(); else return false;
+  return true;
+};
+if (Host) $('ver').textContent = ' Version ' + Host.version() + '.';
+
+/* ---------- start ---------- */
+function boot(data) {
+  let o = {}; try { o = JSON.parse(localStorage.getItem(LS)) || {}; } catch { }
+  if (data?.S) o = { ...o, ...data };
+  prefs = cleanPrefs(o.prefs); for (const k in o.log || {}) { const e = cleanLog(o.log[k]); if (e) log[e.d + '-' + e.s] = e; }
+  const s = o.S, good = s && s.date === day() && SLOT[s.slot] && Array.isArray(s.list) && s.list.length && s.list.every(i => BY[i]) && s.parts?.length === s.list.length;
+  const now = new Date().getHours() < 14 && !didIt(day(), 'am') ? 'am' : 'pm';
+  if (good && s.on && s.i < s.list.length) { S = s; S.run = false; S.sec = Number(S.sec) || 0; if (!(S.left > 0)) enter(); view = 'go'; } // a reload in the middle waits where you were
+  else if (good && !s.on && s.slot === now && !s.i) S = s; else draw(now);
+  render(); requestAnimationFrame(tick); load3D(); connect();
+}
+window.claude?.hot?.snapshot?.(() => ({ S, prefs, log }));
+if (window.claude?.hot?.ready) claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

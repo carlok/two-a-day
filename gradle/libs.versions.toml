@@ -1,0 +1,7 @@
+# The app has no library dependencies: one Activity, one WebView, and the files in assets/web.
+# AGP 9 brings Kotlin with it, so the org.jetbrains.kotlin.android plugin must not be applied.
+[versions]
+agp = "9.5.3"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

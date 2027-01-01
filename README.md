@@ -38,6 +38,13 @@ hurts, stop.
 Android 8.0 or newer. Download the APK from [Releases](https://github.com/carlok/two-a-day/releases) on the phone,
 open it, and allow installing from your browser or file manager when Android asks.
 
+Releases are signed with one key, so later ones install over earlier ones. To check an APK, run
+`apksigner verify --print-certs` on it: the certificate's SHA-256 is
+
+```
+FF:8D:94:BA:C7:F2:4D:15:55:F9:E2:11:8B:8E:77:D4:08:54:75:90:61:A8:66:FC:A5:BC:FE:69:84:6F:F9:99
+```
+
 ## Privacy
 
 The app asks for **no permissions at all**, and that includes the internet: it cannot send anything anywhere. CI fails

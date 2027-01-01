@@ -109,7 +109,8 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
   <div class="week" id="week"></div>
   <p class="note" id="weeknote"></p>
   <p style="margin:18px 0 0"><button class="btn" id="openlib" style="width:100%"></button></p>
-  <p class="note" id="credits">© 2027 <a href="https://carlo.perassi.com">Carlo Perassi</a>. Free software, GPL-3.0-or-later: <a href="https://github.com/carlok/two-a-day">source code</a>. The athlete comes from MakeHuman (CC0), his beard is home-grown. Gear and shoes were modelled in Sculta. 3D by three.js, type is Barlow.<span id="ver"></span></p>
+  <p class="note">The figure gives you the idea of each move, not a measured lesson. It is no coach and no doctor: go only as far as feels right for you, and stop if something hurts.</p>
+  <p class="note" id="credits">© 2027 <a href="https://carlo.perassi.com">Carlo Perassi</a>. Free software, GPL-3.0-or-later: <a href="https://github.com/carlok/two-a-day">source code</a>. The athlete comes from MakeHuman (CC0), his beard is home-grown. Gear and shoes were modelled in Sculta. His movements were solved with MuJoCo and mink. 3D by three.js, type is Barlow.<span id="ver"></span></p>
 </div>
 
 <style>
@@ -180,6 +181,10 @@ const LOADS = {
 for (const k in LOADS) LOADS[k] = new Set(LOADS[k].split(' '));
 const mmss = t => { t = Math.max(0, Math.ceil(t - .001)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const PARTS = ['legs', 'push', 'hinge', 'pull', 'core', 'cardio'];
+/* Upper body, lower body, and the rest. Warm-ups and cardio are told apart by name. */
+const HALF = { U: ['push', 'pull'], L: ['legs', 'hinge'], X: ['core', 'cardio'] };
+const UPPER = new Set('arm-circles neck-tilts hug-open stick-pass stick-around stick-kayak boxing db-curlpress'.split(' ')), LOWER = new Set('leg-swings hip-circles hinge-drill stick-morning high-knees butt-kicks skaters squat-jump bike-easy bike-sprint bike-climb'.split(' '));
+const halfOf = m => UPPER.has(m.id) ? 'U' : LOWER.has(m.id) ? 'L' : Object.keys(HALF).find(h => HALF[h].includes(m.p)) || 'X';
 const SWAP = '<svg viewBox="0 0 24 24"><path d="M4 8h13l-4-4M20 16H7l4 4"/></svg>';
 const LS = 'two-a-day:v1';
 const Host = window.Host; // the Android shell, when there is one
@@ -250,25 +255,45 @@ function ages() {
 }
 function pick(part, used, prev, old) {
   const age = ages(), fam = {}; used.forEach(id => { const f = BY[id].fam; if (f) fam[f] = (fam[f] || 0) + 1; });
-  const ok = MOVES.filter(m => (part === 'warm' ? m.w : m.p === part) && fits(m) && m.id !== old);
+  const half = Object.keys(HALF).find(h => HALF[h].includes(part)), able = MOVES.filter(m => fits(m) && m.id !== old), warm = part.startsWith('warm');
+  let ok = able.filter(m => warm ? m.w && (!part[4] || halfOf(m) === part[4]) : m.p === part);
+  if (!ok.length) ok = able.filter(m => warm ? m.w : HALF[half].includes(m.p)); // nothing left for this part: stay with the same half of the body
   let c = ok.filter(m => !used.includes(m.id) && !(m.fam === 'bike' && fam.bike > 1));
   if (!c.length) { // everything in this group is used: take the least repeated, never twice in a row
     const n = id => used.filter(x => x === id).length, rest = ok.length ? ok : MOVES.filter(m => m.p !== 'warm' && fits(m) && m.id !== old), r2 = rest.filter(m => m.id !== prev), base = r2.length ? r2 : rest;
     const lo = Math.min(...base.map(m => n(m.id))); c = base.filter(m => n(m.id) === lo);
   }
   if (!c.length) return null;
-  const last = prev && BY[prev].fam, w = c.map(m => (.12 + Math.min(age[m.id] ?? 10, 10) / 10) * (m.g ? 1.5 : 1) * (.35 ** (fam[m.fam] || 0)) * (m.light ? .4 : 1) * (m.fam && m.fam === last ? .05 : 1));
+  const last = prev && BY[prev].fam, w = c.map(m => (.12 + Math.min(age[m.id] ?? 10, 10) / 10) * (m.g ? 1.5 : 1) * (.35 ** (fam[m.fam] || 0)) * (m.light ? .4 : 1) * (m.fam && m.fam === last ? .05 : 1) * (part === 'cardio' ? .3 ** ahead(halfOf(m), used) : 1));
   let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < c.length; i++) if ((r -= w[i]) <= 0) return c[i].id;
   return c[c.length - 1].id;
 }
-const mix6 = avoid => { const a = [...PARTS]; for (let i = 5; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a[0] === avoid) a.push(a.shift()); return a; };
-function addMain(s, n) { let bag = []; while (n-- > 0) { if (!bag.length) bag = mix6(s.parts[s.parts.length - 1]); const part = bag.shift(), id = pick(part, s.list, s.list[s.list.length - 1]); if (!id) break; s.list.push(id); s.parts.push(part); } }
-function addWarm(s, n) {
-  const a = []; for (let i = 0; i < n; i++) { const id = pick('warm', a, a[a.length - 1]); if (id) a.push(id); }
-  const first = a.findIndex(i => BY[i].pulse); if (first > 0) a.unshift(a.splice(first, 1)[0]); // get warm first, then move the joints
-  s.list = a; s.parts = a.map(() => 'warm'); s.warm = a.length;
+const any = a => a[Math.floor(Math.random() * a.length)];
+const ahead = (h, used) => h === 'X' ? 0 : Math.max(0, used.filter(id => BY[id].p === 'cardio' && halfOf(BY[id]) === h).length - used.filter(id => BY[id].p === 'cardio' && halfOf(BY[id]) !== h).length);
+/* How often each part came up in the last sessions: what fell short goes first today. */
+function lately() {
+  const c = Object.fromEntries(PARTS.map(p => [p, 0])); Object.values(log).filter(e => e.n > 0).sort((a, b) => b.t - a.t).slice(0, 6).forEach(e => e.moves.forEach(id => { const p = BY[id].p; if (p in c) c[p]++; })); return c;
 }
-function draw(slot) { S = { slot, date: day(), list: [], parts: [], warm: 0, i: 0, skips: 0, on: false, off: [], run: false, phase: 'ready', left: 0, sec: 0 }; addWarm(S, prefs.warm); addMain(S, prefs.main); return S; }
+/* The order of the parts for n moves. Upper and lower body come up equally often, whatever n is, and never drift more
+   than one move apart on the way. Within each half, push and pull, legs and hinge take turns. */
+function plan(n, before) {
+  const out = [], seen = lately(), had = p => before.concat(out).filter(x => x === p).length, half = h => HALF[h].reduce((a, p) => a + had(p), 0);
+  while (out.length < n) {
+    const left = n - out.length, u = half('U'), l = half('L'), x = half('X'), last = out[out.length - 1] || before[before.length - 1];
+    let hs = u !== l ? [u < l ? 'U' : 'L', ...(left > 1 && x < Math.max(u, l) ? ['X'] : [])] : left === 1 ? ['X'] : left === 2 ? ['U', 'L'] : x < u ? ['X'] : x > u ? ['U', 'L'] : ['U', 'L', 'X'];
+    const fresh = hs.filter(h => !HALF[h].includes(last)); if (fresh.length) hs = fresh;
+    const ps = HALF[any(hs)], lo = Math.min(...ps.map(had)), tie = ps.filter(p => had(p) === lo), few = Math.min(...tie.map(p => seen[p])); out.push(any(tie.filter(p => seen[p] === few)));
+  }
+  return out;
+}
+function addMain(s, n) { for (const part of plan(n, s.parts.slice(s.warm))) { const id = pick(part, s.list, s.list[s.list.length - 1]); if (!id) break; s.list.push(id); s.parts.push(part); } }
+function addWarm(s, n, a = []) { // shoulders, hips and the whole body take turns here too
+  const has = h => a.filter(i => halfOf(BY[i]) === h).length;
+  while (a.length < n) { const lo = Math.min(...'ULX'.split('').map(has)), id = pick('warm' + any('ULX'.split('').filter(h => has(h) === lo)), a, a[a.length - 1]); if (!id) break; a.push(id); }
+  const first = a.findIndex(i => BY[i].pulse); if (first > 0) a.unshift(a.splice(first, 1)[0]); // get warm first, then move the joints
+  return a;
+}
+function draw(slot) { S = { slot, date: day(), list: [], parts: [], warm: 0, i: 0, skips: 0, on: false, off: [], run: false, phase: 'ready', left: 0, sec: 0 }; S.list = addWarm(S, prefs.warm); S.parts = S.list.map(i => 'warm' + halfOf(BY[i])); S.warm = S.list.length; addMain(S, prefs.main); return S; }
 function replace(i) { const id = pick(S.parts[i], S.list, S.list[i - 1], S.list[i]); if (id) S.list[i] = id; return id; }
 function refit(from) { for (let i = from; i < S.list.length; i++) if (!fits(BY[S.list[i]])) replace(i); }
 
@@ -297,6 +322,8 @@ function drawList() {
 function drawMins() {
   const n = S.list.length;
   $('mins').innerHTML = `<b>${mmss(n * slotSec())} in all.</b> One clock runs from start to finish and stops only when you pause, skip or end.`;
+  const c = { U: 0, L: 0, X: 0 }; S.list.slice(S.warm).forEach(id => { const h = Object.keys(HALF).find(h => HALF[h].includes(BY[id].p)); c[h]++; });
+  $('mins').innerHTML += `<br>Upper body ${c.U}, lower body ${c.L}, core and cardio ${c.X}.`;
   $('sub').textContent = `${S.warm} warm-up + ${n - S.warm} exercises, ${Math.round(n * slotSec() / 60)} min`;
 }
 function drawReady() {
@@ -357,7 +384,7 @@ let Body = null, clock = 0, last = 0, shown = '', turn = 0, playing = !calm.matc
 function dress() { if (!Body) return; Body.palette(LOOK[S.slot]); thumbs = {}; }
 function load3D() {
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
-  Promise.all([add('three.min.js'), add('avatar-data.js')]).then(() => { window.AV = AV; return add('avatar.js'); }).then(() => {
+  Promise.all([add('three.min.js'), add('avatar-data.js'), add('motion-data.js').catch(() => { })]).then(() => { window.AV = AV; if (typeof CLIPS === 'object') window.CLIPS = CLIPS; return add('avatar.js'); }).then(() => {
     const c = document.createElement('canvas'), B = Athlete?.create(c); if (!B) return;
     c.setAttribute('role', 'img'); c.addEventListener('webglcontextlost', e => { e.preventDefault(); Body = null; c.remove(); $('fig').removeAttribute('hidden'); $('hint').textContent = ''; if (view === 'ready') drawList(); });
     Body = B; dress(); $('fig').setAttribute('hidden', ''); (peek ? $('ppic') : $('pic')).append(c); shown = '';
@@ -447,10 +474,10 @@ function skip() { const old = S.list[S.i]; if (!replace(S.i)) return; S.skips++;
 function change(fn) { fn(); savePrefs(); draw(S.slot); render(); }
 function resize(k, v) {
   prefs[k] = v; savePrefs();
-  if (k === 'main') { const want = S.warm + v; if (S.list.length > want) S.list.length = S.parts.length = want; else addMain(S, want - S.list.length); }
+  if (k === 'main') { S.list.length = S.parts.length = S.warm; addMain(S, v); } // drawn again, so the two halves stay even
   else { const rest = S.list.slice(S.warm), parts = S.parts.slice(S.warm), had = S.list.slice(0, S.warm);
-    if (v <= had.length) had.length = v; else while (had.length < v) { const id = pick('warm', had, had[had.length - 1]); if (!id) break; had.push(id); }
-    S.list = [...had, ...rest]; S.parts = [...had.map(() => 'warm'), ...parts]; S.warm = had.length; }
+    if (v <= had.length) had.length = v; else addWarm(S, v, had);
+    S.list = [...had, ...rest]; S.parts = [...had.map(i => 'warm' + halfOf(BY[i])), ...parts]; S.warm = had.length; }
   drawMins(); drawList(); keep();
 }
 function setNum(k, v) { if (k === 'work' || k === 'rest') { prefs[k] = v; savePrefs(); drawMins(); } else resize(k, v); }

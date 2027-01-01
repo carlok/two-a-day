@@ -15,7 +15,7 @@ const Athlete = (() => {
     'hip-circles': { fz: 1, hip: 1 }, 'hinge-drill': { hip: 1 }, 'reverse-lunge': { hip: 1 }, 'split-squat': { hip: 1 }, 'calf-raise': { hip: 1 }, bulgarian: { hip: 1, cross: -55 },
     'leg-swings': { k3: [{ pt: 97 }, { pt: 78 }] }, 'cat-cow': { palm: 1, hz: 17, cam: [34, 12] }, inchworm: { palm: 2 }, 'worlds-greatest': { hz: 17, k3: [{ yw: 0, hz: 15 }, { yw: -28, hz: 52 }, { yw: -52, hz: 20 }], palm: 2, fz: 15 },
     'squat-reach': { fz: 14 }, squat: { fz: 15, hz: 16 }, 'hug-open': { k3: [{ az: -6 }, { az: 21 }] }, 'side-lunge': { k3: [{ az: 14 }, { az: 14 }, { az: 14 }], fo: 24 },
-    'stick-pass': { g: 'l', gw: 50, deep: 1 }, 'stick-around': { g: 'l', gw: 47, orbit: 1, cam: [22, 20] }, 'stick-twist': { g: 'l', neck: 46, k3: [{ yw: 48 }, { yw: 0 }, { yw: -48 }], cam: [14, 14] }, 'stick-side': { g: 'l', gw: 34 }, 'stick-morning': { g: 'l', neck: 46 }, 'stick-lunge': { g: 'l', neck: 46 },
+    'stick-pass': { g: 'l', gw: 53, deep: 1 }, 'stick-around': { g: 'l', gw: 47, orbit: 1, cam: [22, 20] }, 'stick-twist': { g: 'l', neck: 46, k3: [{ yw: 48 }, { yw: 0 }, { yw: -48 }], cam: [14, 14] }, 'stick-side': { g: 'l', gw: 34 }, 'stick-morning': { g: 'l', neck: 46 }, 'stick-lunge': { g: 'l', neck: 46 },
     'stick-kayak': { g: 'l', gw: 31, k3: [{ yw: 24, az: 27, a: [37, 92], a2: [-25, 121] }, { yw: -24, az: 27, a: [25, 121], a2: [-37, 92] }] }, 'stick-overhead': { g: 'l', gw: 42, fo: 26 }, 'stick-press': { g: 'l', k3: [{ az: 9 }, { az: 2 }] }, 'stick-situp': { g: 'l', hz: 27, k3: [{ pt: 180 }, { pt: 112 }] },
     'db-goblet': { hz: 4, fz: 16, g: 'u', gob: 1, k3: GOB }, 'kb-goblet': { hz: 6, fz: 16, g: 'u', gob: 1, k3: GOB }, 'db-lunge': { ...arms, g: 'n' }, 'db-step-up': { ...arms, g: 'n', cross: 34 }, 'step-up': { cross: 34 },
     'kb-sumo': { hang: 1, g: 'l', fo: 38, az: 11 }, 'glute-bridge': { palm: 1, hz: 25, fz: 11 }, 'single-bridge': { palm: 1, hz: 25 }, 'single-hinge': { hz: 20 },
@@ -25,9 +25,9 @@ const Athlete = (() => {
     'db-triceps': { hz: 4, g: 'u' }, 'db-lateral': { g: 'b', az: 3 }, 'kb-press': { g: 'l', hz: 20 }, 'kb-halo': { halo: 1 },
     'superman-pull': { k3: [{ hz: 20 }, { hz: 29 }], fl: 78 }, 'reverse-plank': { palm: 1, hz: 21, k3: [{ pt: 100 }, { pt: 156 }] }, 'elbow-press': { hz: 27, k3: [{ pt: 180 }, { pt: 178 }] },
     'db-row': { ...arms, g: 'n' }, 'db-one-row': { g: 'n', hz: 19, palm: 3, side: -13 }, 'db-curl': { g: 'L', hz: 22 }, 'bb-curl': { g: 'L', hz: 20, cam: [62, 8] }, 'db-revfly': { g: 'b', az: 4 }, 'db-pullover': { hz: 4, g: 'u' }, renegade: { g: 'n', hz: 21, fz: 17 }, 'kb-row': { g: 'n', hz: 19, fz: 11, knee: 1 },
-    'kb-highpull': { hang: 1, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 27], t: 19 }, { h: [11, 15], t: 31 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
+    'kb-highpull': { hang: 1, fl: 80, g: 'l', fo: 36, az: 13 }, 'bb-row': { ...bb, cam: [54, 10] }, plank: { hz: 15 }, 'side-plank': { cam: [10, 10], roll: 1, k3: [{ h: [8, 27], t: 19 }, { h: [11, 15], t: 31 }] }, 'dead-bug': { k3: [{ pt: 180 }, { pt: 180 }, { pt: 180 }], palm: 4 }, bicycle: { hz: 17, fl: 60, k3: [{ pt: 176, yw: 26 }, { pt: 176, yw: -26 }] }, 'leg-raise': { palm: 1, hz: 14 },
     hollow: { k3: [{ pt: 176 }, { pt: 176 }] }, 'bird-dog': { palm: 1, hz: 17 }, taps: { palm: 2, hz: 19, fz: 17, k3: [{ hz: 19 }, { hz: 11 }, { hz: 11 }] }, flutter: { palm: 1, hz: 22, k3: [{ pt: 176 }, { pt: 176 }] },
-    'seated-twist': { sit: 1, k3: [{ yw: -38, az: 9 }, { yw: 0, az: 21 }, { yw: 38, az: 9 }] }, 'db-twist': { sit: 1, g: 'u', k3: [{ yw: -38, az: 11 }, { yw: 0, az: 22 }, { yw: 38, az: 11 }] }, 'bench-tucks': { palm: 1, hz: 14, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
+    'seated-twist': { sit: 1, k3: [{ yw: -38, az: 9 }, { yw: 0, az: 21 }, { yw: 38, az: 9 }] }, 'db-twist': { sit: 1, g: 'u', k3: [{ yw: -38, az: 11 }, { yw: 0, az: 22 }, { yw: 38, az: 11 }] }, 'bench-tucks': { palm: 1, hz: 20, k3: [{ pt: 118 }, { pt: 128 }] }, 'kb-around': { g: 'l', ring: 1 }, 'kb-windmill': { k3: [{ pf: .2 }, { pf: .75 }], g: 'l', fo: 24 }, 'kb-march': { g: 'n', hz: 25 },
     jacks: { k3: [{ az: 2 }, { az: 2 }] }, climbers: { palm: 1, hz: 20 }, burpee: { palm: 2, hz: 18, fz: 12 }, skaters: { az: 10, bk: -24 }, 'squat-jump': { fz: 14 }, boxing: { k3: [{ hz: 9, yw: 0 }, { hz: 8, yw: 24 }, { hz: 8, yw: -30 }], fist: 1, fl: 18 },
     'bike-easy': { bars: 1 }, 'bike-sprint': { bars: 1 }, 'bike-climb': { bars: 1 }, 'db-thruster': { g: 'n', k3: [{ hz: 23, ...same(K(-72, 88)) }, { hz: 17 }], fz: 15 }, farmer: { ...arms, g: 'n' }, 'db-curlpress': { g: 'n', k3: [{ hz: 24 }, { hz: 23, ...same(K(-80, 82)) }, { hz: 18 }] },
     'high-knees': { fist: 1 }, 'butt-kicks': { fist: 1 }, march: {}
@@ -195,8 +195,8 @@ const Athlete = (() => {
         if (pl) return V3(pl.x, pl.y, sg * (m.hz ?? 18));
         if (m.hip && !(front && spec.a !== undefined)) return add(hip, rP, sg * 16.5, uP, 11, fP, -3);
         if (m.ring) return V3(-sg * 25, 99, 5);
-        if (m.halo) return V3(lim.e[0], lim.e[1] - 3, -18 * Math.sin(time / m.d * 6.283) + 4);
-        if (m.deep) { const ph = Math.PI * (.12 + .8 * (1 - Math.cos(6.283 * time / m.d))), y = -47 * Math.cos(ph), z = 47 * Math.sin(ph); return add(sp, V3(-sg, 0, 0), 27, UP, y * .88, F, z * .88); }
+        if (m.halo) return V3(lim.e[0], lim.e[1] + 4, -16 * Math.sin(time / m.d * 6.283) + 5);
+        if (m.deep) { const ph = Math.PI * (.12 + .8 * (1 - Math.cos(6.283 * time / m.d))), y = -47 * Math.cos(ph), z = 47 * Math.sin(ph); return add(sp, V3(-sg, 0, 0), 27, UP, y * (y > 0 ? 1.1 : .88), F, z * .88); }
         const e = Array.isArray(spec) ? V3(lim.e[0], lim.e[1], 0) : V3(sp.x + lim.e[0] - sh2[0], sp.y + lim.e[1] - sh2[1], 0);
         if (front) e.z = m.sit ? az : sp.z + az; else e.z = sg * wide + (Array.isArray(spec) ? 0 : sp0.z - sg * sx) * standing;
         if (m.roll) e.z = near ? 0 : 20;
@@ -249,7 +249,7 @@ const Athlete = (() => {
     }
     if (m.ring) { // around the body: one hand takes over from the other on the same handle
       const a = time / m.d * 6.283, c = V3(31 * Math.cos(a), 91, -24 * Math.sin(a) + 1), X = V3(1, 0, 0);
-      for (const x of [arm.L, arm.R]) { const s2 = -x.sg, w = ease(clamp01((Math.cos(a) * s2 + .55) / .55)), rest = x.tg; for (let n = 0; n < 8; n++) { const g = x.out.clone(), hd = perp(x.fd, X), wr = sub(add(c, X, s2 * 3.4), gripAt(x.S, hd, g)), tg = rest.clone().lerp(wr, w); x.sp = x.shoulder(tg); x.A = ik(x.sp, tg, x.L.a, x.L.b, x.poleOf(x.sp, tg)); x.fd = sub(x.A.e, x.A.j).normalize(); x.hd = w > .02 ? add(x.fd.clone().multiplyScalar(1 - w), hd, w).normalize() : x.fd; x.g = g; } }
+      for (const x of [arm.L, arm.R]) { const s2 = -x.sg, w = ease(clamp01((Math.cos(a) * s2 + .55) / .55)), rest = x.tg; x.ringw = w; for (let n = 0; n < 8; n++) { const g = x.out.clone(), hd = perp(x.fd, X), wr = sub(add(c, X, s2 * 3.4), gripAt(x.S, hd, g)), tg = rest.clone().lerp(wr, w); x.sp = x.shoulder(tg); x.A = ik(x.sp, tg, x.L.a, x.L.b, x.poleOf(x.sp, tg)); x.fd = sub(x.A.e, x.A.j).normalize(); x.hd = w > .02 ? add(x.fd.clone().multiplyScalar(1 - w), hd, w).normalize() : x.fd; x.g = g; } }
       o.gear = { c, d: X, w: 3.4 };
     }
     let tip = 0, short = 0; for (const S of SIDE) { // a hand on the floor is out of reach: lean the trunk the way that brings the shoulder closer
@@ -272,11 +272,33 @@ const Athlete = (() => {
       (o.twist ??= {})[S] = tw; o.grip[S] = { p: add(A.e, gripAt(S, hd, gref), 1), x: perp(gref, hd), d: fd, near, back: G[S].palm.clone().negate().transformDirection(inv['hand' + S]).transformDirection(B['hand' + S]) };
       o.open[S] = m.wave ? (near ? 1 : .5) : x.on3 ? .8 : x.palm ? .4 + .6 * flat : m.fist || (m.e && (near || !['db1', 'kb', 'kba'].includes(m.e) || m.g)) || m.bars ? 0 : m.roll ? .9 : .55;
     }
-    o.dip = dip; o.elbow = {}; for (const S of SIDE) { const x = arm[S], v = sub(x.A.j, x.sp), d = sub(x.A.e, x.sp).normalize(); v.addScaledVector(d, -v.dot(d)); o.elbow[S] = V3(v.dot(uC), v.dot(fC), v.dot(rC)); }
+    o.dip = dip; o.held = { L: arm.L.ringw ?? arm.L.plw, R: arm.R.ringw ?? arm.R.plw }; o.elbow = {}; for (const S of SIDE) { const x = arm[S], v = sub(x.A.j, x.sp), d = sub(x.A.e, x.sp).normalize(); v.addScaledVector(d, -v.dot(d)); o.elbow[S] = V3(v.dot(uC), v.dot(fC), v.dot(rC)); }
     return o;
   }
   pose3.track = track;
   const sp0z = (a, b) => (a.sp.z + b.sp.z) / 2;
+
+  /* ---------- the motion that is shown ----------
+     pose3 above says what a move should look like. avatar/motion then solves it for a body with human joints and solid
+     limbs, and motion-data.js holds the result. Without it the plan is drawn as it is. */
+  const CL = window.CLIPS, RAW = {};
+  function clip(m0, time) {
+    const c = CL?.move[m0.id]; if (!c) return null;
+    const n = c[0], D = RAW[m0.id] ??= un(c[1], Int16Array), W = D.length / n, NB = CL.order.length, x = (((time / (m0.d || 2.6)) % 1 + 1) % 1) * n, i = Math.floor(x) % n, j = (i + 1) % n, t = x - Math.floor(x), h = (i + n - 1) % n, l = (j + 1) % n;
+    const C4 = [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (t * t * t - t * t) / 2], v = k => C4[0] * D[h * W + k] + C4[1] * D[i * W + k] + C4[2] * D[j * W + k] + C4[3] * D[l * W + k]; // a smooth curve through the stored frames
+    const quat = (f, b) => { const k = f * W + 3 + b * 3, a = D[k], e = D[k + 1], g = D[k + 2], left = (a & 1) | (e & 1) << 1, r = [a >> 1, e >> 1, g >> 1].map(z => z / 16383 * .70711), w = Math.sqrt(Math.max(0, 1 - r[0] * r[0] - r[1] * r[1] - r[2] * r[2])); r.splice(left, 0, w); return new T.Quaternion(r[1], r[2], r[3], r[0]); };
+    const m = in3(m0), front = m.v === 'f', o = { m, bones: {}, grip: {}, open: {} }, P = [], Q = [];
+    for (let b = 0; b < NB; b++) {
+      const q = [h, i, j, l].map(f => quat(f, b)), s = new T.Quaternion(0, 0, 0, 0); q.forEach((a, k) => { const c = C4[k] * (a.dot(q[1]) < 0 ? -1 : 1); s.set(s.x + c * a.x, s.y + c * a.y, s.z + c * a.z, s.w + c * a.w); }); Q[b] = s.normalize(); P[b] = b ? V3(...CL.off[b]).applyQuaternion(Q[CL.par[b]]).add(P[CL.par[b]]) : V3(v(0) / 150, v(1) / 150, v(2) / 150);
+      o.bones[CL.order[b]] = new T.Matrix4().makeRotationFromQuaternion(Q[b]).setPosition(P[b]);
+    }
+    const e = 3 + NB * 3; o.open = { L: v(e) / 1000, R: v(e + 1) / 1000 };
+    if (W > e + 2) o.gear = { c: V3(v(e + 2) / 150, v(e + 3) / 150, v(e + 4) / 150), d: V3(v(e + 5), v(e + 6), v(e + 7)).normalize() };
+    const col = (b, k) => V3().setFromMatrixColumn(o.bones[b], k), C = 'chest', hub = add(V3().setFromMatrixPosition(o.bones[C]), col(C, 0), J.uparmL.y - J.chest.y, col(C, 1), J.uparmL.z - J.chest.z);
+    Object.assign(o, { hub, uC: col(C, 0), fC: col(C, 1), uP: col('pelvis', 0), fP: col('pelvis', 1), hip: P[0] });
+    for (const S of SIDE) { const h = o.bones['hand' + S]; o.grip[S] = { p: G[S].grip.clone().applyMatrix4(inv['hand' + S]).applyMatrix4(h), x: col('hand' + S, 1), d: col('forearm' + S, 0), near: front ? S !== 'R' : S === 'R', back: G[S].palm.clone().negate().transformDirection(inv['hand' + S]).transformDirection(h) }; }
+    return o;
+  }
 
   /* ---------- scene ---------- */
   function create(canvas) {
@@ -319,7 +341,7 @@ const Athlete = (() => {
     const at = (g, p, x, y) => { g.visible = true; const X = x.clone().normalize(), Y = perp(y, X), Zz = cross(X, Y); g.matrixAutoUpdate = false; g.matrix.makeBasis(X, Y, Zz).setPosition(p); };
     const eyeTo = V3();
     function show(m0, time, glance = 0, live = 0) {
-      pose3.life = performance.now() / 1000; pose3.glance = glance; if (live && !in3(m0)._e) track(m0); const o = pose3(m0, time), blinkT = (pose3.life % 3.7) / .16, blink = blinkT < 2 ? 1 - Math.abs(blinkT - 1) : 0;
+      pose3.life = performance.now() / 1000; pose3.glance = glance; const o = clip(m0, time) || (live && !in3(m0)._e && track(m0), pose3(m0, time)), blinkT = (pose3.life % 3.7) / .16, blink = blinkT < 2 ? 1 - Math.abs(blinkT - 1) : 0;
       const m = o.m, gl = o.grip.L, gr = o.grip.R, front = m.v === 'f', n = gl.near ? gl : gr, mid = o.gear ? o.gear.c : add(gl.p, gr.p, 1).multiplyScalar(.5), lat = front ? V3(1, 0, 0) : V3(0, 0, 1);
       names.forEach((b, i) => { bones[i].matrix.copy(o.bones[b]); bones[i].matrixWorldNeedsUpdate = true; });
       head.matrix.multiplyMatrices(o.bones.head, inv.head); head.matrixWorldNeedsUpdate = true;
@@ -347,7 +369,7 @@ const Athlete = (() => {
     function reach(m0) {
       if (FIT[m0.id]) return FIT[m0.id];
       const P3 = [], d = m0.d || 2.6, put = (v, r) => P3.push([v.x, v.y, v.z, r]);
-      for (let i = 0; i < 12; i++) { const o = pose3(m0, d * i / 12), m = o.m; for (const k in o.bones) put(V3().setFromMatrixPosition(o.bones[k]), k === 'head' ? 15 : k[0] === 'f' && k[3] === 't' ? 13 : 8);
+      for (let i = 0; i < 12; i++) { const o = clip(m0, d * i / 12) || pose3(m0, d * i / 12), m = o.m; for (const k in o.bones) put(V3().setFromMatrixPosition(o.bones[k]), k === 'head' ? 15 : k[0] === 'f' && k[3] === 't' ? 13 : 8);
         for (const S of SIDE) put(o.grip[S].p, m.e === 'bar' ? 18 : m.e && m.e[0] === 'k' ? 20 : m.e && m.e[0] === 'd' ? 13 : 8);
         if (o.gear && m.e?.startsWith('stick')) for (const z of [64, -64]) put(add(o.gear.c, o.gear.d, z), 4);
         if (m.e === 'bar') for (const z of [66, -66]) put(add(add(o.grip.L.p, o.grip.R.p, 1).multiplyScalar(.5), sub(o.grip.R.p, o.grip.L.p).normalize(), z), 15); }
@@ -377,5 +399,5 @@ const Athlete = (() => {
       canvas
     };
   }
-  return { create, HELLO, CHEER, pose: pose3 };
+  return { create, HELLO, CHEER, pose: pose3, clip };
 })();

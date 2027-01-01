@@ -1,0 +1,3 @@
+intent.json
+*.json
+__pycache__/

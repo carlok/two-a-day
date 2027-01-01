@@ -8,8 +8,9 @@ fs.mkdirSync('smoke', { recursive: true });
 const shot = n => fs.writeFileSync(`smoke/release-${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
 /** What can be read on the screen now, with the middle of each thing. */
 function screen() {
-  try { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); } catch { return []; }
-  return [...adb('shell', 'cat', '/sdcard/ui.xml').matchAll(/<node [^>]*>/g)].map(([n]) => { const g = k => n.match(new RegExp(` ${k}="([^"]*)"`))?.[1] || '', b = g('bounds').match(/\d+/g)?.map(Number) || [0, 0, 0, 0]; return { text: g('text') || g('content-desc'), x: (b[0] + b[2]) >> 1, y: (b[1] + b[3]) >> 1, big: b[2] > b[0] && b[3] > b[1] }; }).filter(n => n.text && n.big);
+  let xml = ''; // while things move it may not get a reading: then there is none this time
+  try { adb('shell', 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); xml = adb('shell', 'cat', '/sdcard/ui.xml'); } catch { return []; }
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([n]) => { const g = k => n.match(new RegExp(` ${k}="([^"]*)"`))?.[1] || '', b = g('bounds').match(/\d+/g)?.map(Number) || [0, 0, 0, 0]; return { text: g('text') || g('content-desc'), x: (b[0] + b[2]) >> 1, y: (b[1] + b[3]) >> 1, big: b[2] > b[0] && b[3] > b[1] }; }).filter(n => n.text && n.big);
 }
 async function see(what, test, seconds = 60) {
   let last = []; for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(1500)) { last = screen(); const n = last.find(x => test(x.text)); if (n) { console.log('ok:', what); return n; } }
@@ -17,6 +18,7 @@ async function see(what, test, seconds = 60) {
 }
 const tap = n => adb('shell', 'input', 'tap', String(n.x), String(n.y)), is = t => x => x === t;
 
+adb('shell', 'settings', 'put', 'global', 'animator_duration_scale', '0'); // he stands still, so that the screen can be read
 adb('install', '-r', process.argv[2]); adb('logcat', '-c'); adb('shell', 'am', 'start', '-W', '-n', `${PKG}/${PKG}.MainActivity`);
 const start = await see('it opens on the first screen', is('Start'), 120); await wait(5000); shot('1-home');
 tap(start); await see('Start runs the clock', is('Pause')); await wait(12000); shot('2-session');

@@ -1,0 +1,71 @@
+name: Try the release
+
+# Downloads the newest signed release, checks it, and uses it on an emulator: the very file that people install.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: Install and use it
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download and check it
+        id: get
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          mkdir apk && gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir apk
+          (cd apk && sha256sum -c ./*.sha256)
+          apk="$(ls apk/*.apk)"
+          want="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' README.md | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs "$apk" | tee certs.txt
+          grep -q "$want" certs.txt || { echo "signed with another key than the README says"; exit 1; }
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"; echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Start an emulator
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"; image="system-images;android-35;google_apis;x86_64"
+          (yes 2> /dev/null || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$bin/avdmanager" create avd --name phone --package "$image" --device pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          phone=$!
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          for i in $(seq 1 180); do
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then echo "up after $((i * 3)) s"; break; fi
+            if ! kill -0 $phone 2> /dev/null || [ "$i" = 180 ]; then tail -40 emulator.log; echo "the emulator did not start"; exit 1; fi
+            sleep 3
+          done
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+
+      - name: Use it
+        timeout-minutes: 12
+        run: node scripts/try_release.mjs "${{ steps.get.outputs.apk }}" "${{ steps.get.outputs.version }}"
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: smoke/**
+          if-no-files-found: ignore

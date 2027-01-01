@@ -119,7 +119,7 @@ jobs:
           cp "$RUNNER_TEMP/app.apk" "$apk"
           sha256sum "$apk" > "$apk.sha256"
           cat "$apk.sha256"
-          cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signer.txt" | head -1)"
+          cert="$(sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/signer.txt" | head -1)"
           if [ "$SIGNED" = "true" ]; then
             cat > notes.md <<NOTES
           Release build of Two a day, signed with the project key.

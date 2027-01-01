@@ -40,3 +40,7 @@ avatar/__pycache__/
 /release.json
 /coverage.lcov
 /coverage.json
+
+# Local release keystore and its password
+/secretes/
+*.p12

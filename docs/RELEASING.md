@@ -6,6 +6,10 @@ Everything is built on GitHub Actions. Nothing is installed locally.
 
 The key lives only in GitHub repository secrets. It never passes through a chat, a log or the repo.
 
+The steps below hand you the key as a run artifact. This repository is public, so for as long as that artifact exists
+anyone signed in to GitHub can download it, still locked by the password. Making the key on your own computer avoids that:
+the same `keytool` command as in `.github/workflows/gen-keystore.yml`, then `gh secret set` for the two secrets.
+
 1. Create a long random password (at least 20 characters, from a password manager).
 2. Settings -> Secrets and variables -> Actions -> New repository secret: name `KEYSTORE_PASSWORD`,
    value the password.

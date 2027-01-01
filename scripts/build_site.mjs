@@ -25,7 +25,7 @@ if (apk) {
   const day = new Date(r.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   put('data-apk href="https://github.com/carlok/two-a-day/releases"', `href="${apk.browser_download_url}"`);
   put('<span data-size></span>', ` The download is ${(apk.size / 1e6).toFixed(1)} MB.`);
-  put('<p class="small" data-version></p>', `<p class="small">Version ${r.tag_name.replace(/^v/, '')}, ${day}.${r.prerelease ? ' This is a test build: when a signed version comes out, uninstall this one first.' : ''} <a href="${r.html_url}">Checksum and notes</a></p>`);
+  put('<p class="small" data-version></p>', `<p class="small">Version ${r.tag_name.replace(/^v/, '')}, ${day}.${r.prerelease ? ' This is a test build: uninstall an older one before you install it.' : ''} <a href="${r.html_url}">Checksum and notes</a></p>`);
   console.log('links to', apk.name);
 } else { put('<span data-size></span>', ''); put('<p class="small" data-version></p>', ''); console.log('no release yet: links to the list of releases'); }
 fs.writeFileSync(new URL('index.html', out), page);

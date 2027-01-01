@@ -38,6 +38,13 @@ hurts, stop.
 Android 8.0 or newer. Download the APK from [Releases](https://github.com/carlok/two-a-day/releases) on the phone,
 open it, and allow installing from your browser or file manager when Android asks.
 
+To get updates, use [Obtainium](https://github.com/ImranR98/Obtainium), a free app that installs and updates apps straight
+from their GitHub releases. Tap Add App and paste this address:
+
+```
+https://github.com/carlok/two-a-day
+```
+
 Releases are signed with one key, so later ones install over earlier ones. To check an APK, run
 `apksigner verify --print-certs` on it: the certificate's SHA-256 is
 

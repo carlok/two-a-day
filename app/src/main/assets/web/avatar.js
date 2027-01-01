@@ -15,7 +15,7 @@ const Athlete = (() => {
     'hip-circles': { fz: 1, hip: 1 }, 'hinge-drill': { hip: 1 }, 'reverse-lunge': { hip: 1 }, 'split-squat': { hip: 1 }, 'calf-raise': { hip: 1 }, bulgarian: { hip: 1, cross: -55 },
     'leg-swings': { k3: [{ pt: 97 }, { pt: 78 }] }, 'cat-cow': { palm: 1, hz: 17, cam: [34, 12] }, inchworm: { palm: 2 }, 'worlds-greatest': { hz: 17, k3: [{ yw: 0, hz: 15 }, { yw: -28, hz: 52 }, { yw: -52, hz: 20 }], palm: 2, fz: 15 },
     'squat-reach': { fz: 14 }, squat: { fz: 15, hz: 16 }, 'hug-open': { k3: [{ az: -6 }, { az: 21 }] }, 'side-lunge': { k3: [{ az: 14 }, { az: 14 }, { az: 14 }], fo: 24 },
-    'stick-pass': { g: 'l', gw: 50, deep: 1 }, 'stick-around': { g: 'l', gw: 47, orbit: 1 }, 'stick-twist': { g: 'l', neck: 46, k3: [{ yw: 48 }, { yw: 0 }, { yw: -48 }], cam: [14, 14] }, 'stick-side': { g: 'l', gw: 34 }, 'stick-morning': { g: 'l', neck: 46 }, 'stick-lunge': { g: 'l', neck: 46 },
+    'stick-pass': { g: 'l', gw: 50, deep: 1 }, 'stick-around': { g: 'l', gw: 47, orbit: 1, cam: [22, 20] }, 'stick-twist': { g: 'l', neck: 46, k3: [{ yw: 48 }, { yw: 0 }, { yw: -48 }], cam: [14, 14] }, 'stick-side': { g: 'l', gw: 34 }, 'stick-morning': { g: 'l', neck: 46 }, 'stick-lunge': { g: 'l', neck: 46 },
     'stick-kayak': { g: 'l', gw: 31, k3: [{ yw: 24, az: 27, a: [37, 92], a2: [-25, 121] }, { yw: -24, az: 27, a: [25, 121], a2: [-37, 92] }] }, 'stick-overhead': { g: 'l', gw: 42, fo: 26 }, 'stick-press': { g: 'l', k3: [{ az: 9 }, { az: 2 }] }, 'stick-situp': { g: 'l', hz: 27, k3: [{ pt: 180 }, { pt: 112 }] },
     'db-goblet': { hz: 4, fz: 16, g: 'u', gob: 1, k3: GOB }, 'kb-goblet': { hz: 6, fz: 16, g: 'u', gob: 1, k3: GOB }, 'db-lunge': { ...arms, g: 'n' }, 'db-step-up': { ...arms, g: 'n', cross: 34 }, 'step-up': { cross: 34 },
     'kb-sumo': { hang: 1, g: 'l', fo: 38, az: 11 }, 'glute-bridge': { palm: 1, hz: 25, fz: 11 }, 'single-bridge': { palm: 1, hz: 25 }, 'single-hinge': { hz: 20 },
@@ -349,6 +349,7 @@ const Athlete = (() => {
       const P3 = [], d = m0.d || 2.6, put = (v, r) => P3.push([v.x, v.y, v.z, r]);
       for (let i = 0; i < 12; i++) { const o = pose3(m0, d * i / 12), m = o.m; for (const k in o.bones) put(V3().setFromMatrixPosition(o.bones[k]), k === 'head' ? 15 : k[0] === 'f' && k[3] === 't' ? 13 : 8);
         for (const S of SIDE) put(o.grip[S].p, m.e === 'bar' ? 18 : m.e && m.e[0] === 'k' ? 20 : m.e && m.e[0] === 'd' ? 13 : 8);
+        if (o.gear && m.e.startsWith('stick')) for (const z of [64, -64]) put(add(o.gear.c, o.gear.d, z), 4);
         if (m.e === 'bar') for (const z of [66, -66]) put(add(add(o.grip.L.p, o.grip.R.p, 1).multiplyScalar(.5), sub(o.grip.R.p, o.grip.L.p).normalize(), z), 15); }
       if (m0.bench) { const c = D3[m0.id]?.cross, x = c ?? (m0.bench[0] + m0.bench[1]) / 2; for (const z of [-50, 50]) put(c === undefined ? V3(x + z, 18, 0) : V3(x, 18, z), 16); }
       if (m0.bike) for (const x of [-38, 62]) put(V3(x, 6, 0), 12);

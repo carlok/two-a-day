@@ -9,7 +9,7 @@ def quat(R): q = np.empty(4); mujoco.mju_mat2Quat(q, np.asarray(R).flatten()); r
 def rot(ax, a): q = np.empty(4); mujoco.mju_axisAngle2Quat(q, np.asarray(ax, float), a); R = np.empty(9); mujoco.mju_quat2Mat(R, q); return R.reshape(3, 3)
 X, Y, Z = np.eye(3)
 class Human:
-    def __init__(s, intent, gear='', extra='', worn=None):
+    def __init__(s, intent, gear='', extra='', worn=None, held=None):
         J = {k: np.array(v) / 100 for k, v in intent['J'].items()}; s.J = J; G = intent['grip']
         for S in 'LR': J['toe' + S] = np.array([J['foot' + S][0], .018, .13])
         W = {}  # neutral pose: standing, arms hanging
@@ -38,10 +38,14 @@ class Human:
             n, S = (b[:-1], b[-1]) if b[-1] in 'LR' and b != 'pelvis' else (b, '')
             if S: la, lb, lc, ld = s.len[S]
             return {'pelvis': cap('g_pelvis', (0, .01, -.07), (0, .01, .07), .095), 'belly': cap('g_belly', (.02, .02, -.035), (.02, .02, .035), .088), 'chest': cap('g_chest', (.09, .012, -.045), (.09, .012, .045), .098) + cap('g_chest2', (.2, .0, -.06), (.2, .0, .06), .08), 'neck': '', 'head': cap('g_head', (.02, .02, 0), (.07, .012, 0), .078),
-                'clav': '', 'uparm': lambda: cap('g_uparm' + S, (.1, 0, 0), (la, 0, 0), .038), 'forearm': lambda: cap('g_forearm' + S, (.03, 0, 0), (lb - .01, 0, 0), .031), 'roll': lambda: '', 'hand': lambda: cap('g_hand' + S, (.03, 0, 0), (.11, 0, 0), .026) + f'<site name="grip{S}" pos="{" ".join(f"{v:.5f}" for v in s.grip[S])}"/><site name="palm{S}"/>',
+                'clav': '', 'uparm': lambda: cap('g_uparm' + S, (.1, 0, 0), (la, 0, 0), .038), 'forearm': lambda: cap('g_forearm' + S, (.03, 0, 0), (lb - .01, 0, 0), .031), 'roll': lambda: '', 'hand': lambda: cap('g_hand' + S, (.03, 0, 0), (.11, 0, 0), .026) + f'<site name="grip{S}" pos="{" ".join(f"{v:.5f}" for v in s.grip[S])}"/><site name="palm{S}"/>' + (held(S, s.grip[S]) if held else ''),
                 'thigh': lambda: cap('g_thigh' + S, (.16, 0, 0), (lc - .02, 0, 0), .058), 'shin': lambda: cap('g_shin' + S, (.03, 0, 0), (ld - .03, 0, 0), .043), 'foot': lambda: cap('g_foot' + S, (-.03, -.03, 0), (.09, -.035, 0), .034), 'toe': lambda: cap('g_toe' + S, (.0, .012, 0), (.045, .01, 0), .024)}[n]
+        def worn_(b): # the clothed body, as measured on the athlete: what gear must stay clear of
+            n, S = (b[:-1], b[-1]) if b[-1] in 'LR' and b != 'pelvis' else (b, '')
+            return {'pelvis': cap('c_pelvis', (.02, .034, -.035), (.02, .034, .035), .124), 'belly': cap('c_belly', (.05, .06, -.05), (.05, .06, .05), .104), 'chest': cap('c_chest', (.1, .04, -.045), (.1, .04, .045), .116) + cap('c_chest2', (.18, .034, -.047), (.18, .034, .047), .116) + cap('c_chest3', (.26, .012, -.08), (.26, .012, .08), .086),
+                'head': cap('c_head', (.02, .03, 0), (.08, .02, 0), .09), 'thigh': cap('c_thigh' + S, (.04, 0, .025), (.16, 0, .025), .108) + cap('c_knee' + S, (.22, 0, .01), (.37, 0, .008), .066), 'shin': cap('c_shin' + S, (.04, 0, -.022), (.36, 0, -.01), .056)}.get(n, '')
         def body(b, p=None):
-            o, R = W[b]; po, pR = (np.zeros(3), np.eye(3)) if p is None else W[p]; l, Q = pR.T @ (o - po), quat(pR.T @ R); g = geoms(b); g = g() if callable(g) else g
+            o, R = W[b]; po, pR = (np.zeros(3), np.eye(3)) if p is None else W[p]; l, Q = pR.T @ (o - po), quat(pR.T @ R); g = geoms(b); g = (g() if callable(g) else g) + worn_(b)
             return f'<body name="{b}" pos="{" ".join(f"{v:.6f}" for v in l)}" quat="{" ".join(f"{v:.8f}" for v in Q)}">{joints(b)}<inertial pos="0 0 0" mass="1" diaginertia=".01 .01 .01"/>{g}{"".join(body(c, b) for c in kids.get(b, []))}{worn[1] if worn and worn[0] == b else ""}</body>'
         s.xml = f'<mujoco><compiler angle="degree" autolimits="true"/><option gravity="0 -9.81 0"/><default><geom contype="1" conaffinity="1" margin=".02"/></default><worldbody>{extra}{body("pelvis")}{gear}</worldbody></mujoco>'
         s.model = mujoco.MjModel.from_xml_string(s.xml); s.data = mujoco.MjData(s.model)
@@ -88,3 +92,37 @@ def hip_g(P, T, S, knee):
     return np.array([fl - (98 + 32 * min(1, max(0, knee) / 70)), -fl - 28, ab - 52, -ab - 30, tw - 55, -tw - 42]), dict(flex=fl, out=ab, turn=tw)
 PAIRS = [('g_forearm?', 'g_chest'), ('g_forearm?', 'g_chest2'), ('g_forearm?', 'g_belly'), ('g_forearm?', 'g_pelvis'), ('g_forearm?', 'g_head'), ('g_hand?', 'g_chest'), ('g_hand?', 'g_belly'), ('g_hand?', 'g_pelvis'), ('g_hand?', 'g_head'), ('g_forearm?', 'g_thighL'), ('g_forearm?', 'g_thighR'), ('g_hand?', 'g_thighL'), ('g_hand?', 'g_thighR'), ('g_forearm?', 'g_shinL'), ('g_forearm?', 'g_shinR'), ('g_hand?', 'g_shinL'), ('g_hand?', 'g_shinR'), ('g_uparm?', 'g_head'), ('g_uparm?', 'g_belly'), ('g_uparm?', 'g_pelvis'), ('g_uparm?', 'g_thighL'), ('g_uparm?', 'g_thighR'), ('g_forearmL', 'g_forearmR'), ('g_thighL', 'g_thighR'), ('g_shinL', 'g_shinR'), ('g_thighL', 'g_shinR'), ('g_thighR', 'g_shinL'), ('g_footL', 'g_shinR'), ('g_footR', 'g_shinL'), ('g_footL', 'g_footR'), ('g_toeL', 'g_footR'), ('g_toeR', 'g_footL'), ('g_thigh?', 'g_chest'), ('g_shin?', 'g_pelvis'), ('g_foot?', 'g_pelvis')]
 def pairs(): return [(a.replace('?', S), b.replace('?', S)) for a, b in PAIRS for S in ('LR' if '?' in a + b else 'L')]
+
+GEAR = ('bar', 'plateL', 'plateR', 'bell', 'heldL', 'heldR')
+def solids(mv):
+    """The gear of a move as solid shapes: what belongs to the shared gear, and what belongs to each hand."""
+    e, g = mv['e'], ''
+    if e in ('stick', 'stickN'): g = '<geom name="s_bar" type="capsule" fromto="-.64 0 0 .64 0 0" size=".014"/>'
+    if e in ('bar', 'barH'): g = '<geom name="s_bar" type="capsule" fromto="-.6 0 0 .6 0 0" size=".02"/>' + ''.join(f'<geom name="s_plate{S}" type="cylinder" fromto="{x - .03} 0 0 {x + .03} 0 0" size=".18"/>' for S, x in (('L', -.6), ('R', .6)))
+    if e == 'kbm' and not mv['ring']: y = {'kb-halo': .16, 'kb-goblet': -.13}.get(mv['id'], -.16); g = f'<geom name="s_bell" type="sphere" pos="0 {y} 0" size=".09"/>'
+    if e == 'kb' and mv['id'] == 'kb-deadlift': g = '<geom name="s_bell" type="sphere" pos="0 -.16 0" size=".09"/>'
+    if e == 'dbm' and mv['id'] in ('db-goblet', 'db-twist'): g = '<geom name="s_bell" type="capsule" fromto="' + ('0 -.155 0 0 -.005 0' if mv['cup'] == 'up' else '-.075 0 0 .075 0 0') + '" size=".058"/>'
+    near = mv['F'][0]['near']
+    def held(S, p):
+        if e == 'db2' or (e == 'db1' and S == near): return f'<geom name="s_held{S}" type="capsule" fromto="{p[0]:.4f} {p[1] - .09:.4f} {p[2]:.4f} {p[0]:.4f} {p[1] + .09:.4f} {p[2]:.4f}" size=".05"/>'
+        if e == 'kb' and S == near and mv['id'] in ('kb-march', 'kb-row'): return f'<geom name="s_held{S}" type="sphere" pos="{p[0] + .16:.4f} {p[1]:.4f} {p[2]:.4f}" size=".09"/>'
+        return ''
+    return g, held
+def gear_pairs(mv):
+    g, held = solids(mv); out = []; body = ['c_head', 'c_chest', 'c_chest2', 'c_chest3', 'c_belly', 'c_pelvis', 'c_thighL', 'c_thighR', 'c_kneeL', 'c_kneeR', 'c_shinL', 'c_shinR']; rest = {'stickN': ('c_chest', 'c_chest2', 'c_chest3', 'c_head'), 'barH': ('c_pelvis', 'c_belly', 'c_thighL', 'c_thighR')}.get(mv['e'], ())
+    if 's_bar' in g: out += [('s_bar', b) for b in body if b not in rest]
+    if 's_plate' in g: out += [('s_plate' + S, b + S) for S in 'LR' for b in ('g_shin', 'g_thigh', 'g_foot')] + [('s_plateL', 'floor'), ('s_plateR', 'floor')]
+    if 's_bell' in g: out += [('s_bell', b) for b in body + ['g_footL', 'g_footR', 'floor']]
+    for S in 'LR':
+        if held(S, np.zeros(3)): out += [('s_held' + S, b) for b in body + ['floor', 'g_foot' + S]]
+    return out
+
+def furniture(mv):
+    """Floor, and the bench pad where a move has one. Returns the shapes and the pairs to keep apart."""
+    x = '<geom name="floor" type="plane" size="5 5 .1" quat="0.70710678 -0.70710678 0 0"/>'; out = []
+    if mv['bench']:
+        c = mv['cross'] if mv['cross'] is not None else sum(mv['bench']) / 2; a, b = (.14, .58) if mv['cross'] is not None else (.58, .14)
+        x += f'<geom name="bench" type="box" pos="{c / 100} .325 {mv["side"] / 100}" size="{a} .035 {b}"/>'
+        out = [(g, 'bench') for g in ['g_pelvis', 'g_belly', 'g_chest', 'g_chest2', 'g_head'] + [k + S for S in 'LR' for k in ('g_thigh', 'g_shin', 'g_foot', 'g_toe', 'g_uparm', 'g_forearm', 'g_hand')]]
+        _, held = solids(mv); out += [('s_held' + S, 'bench') for S in 'LR' if held(S, np.zeros(3))]
+    return x, out

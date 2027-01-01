@@ -6,9 +6,8 @@ from mink.limits import Limit, Constraint
 warnings.filterwarnings('ignore')
 I = json.load(open('intent.json')); SO3, SE3 = mink.SO3, mink.SE3
 GEARXML = '<body name="gear" pos="0 1 .5"><freejoint name="gear"/><inertial pos="0 0 0" mass="1" diaginertia=".01 .01 .01"/>{}</body>'
-FLOOR = '<geom name="floor" type="plane" size="5 5 .1" quat="0.70710678 -0.70710678 0 0"/>'
 
-TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22)} # passing a stick behind the back needs, and trains, more shoulder than most people have
+TUNE = json.loads(__import__('os').environ.get('TUNE', 'null')) or {'stick-pass': dict(far=9, grip=3, gear=30, elbow=1., chest=20, more=22), 'kb-halo': dict(more=14, chest=25)} # both need, and train, more shoulder than most people have
 class Anatomy(Limit):
     def __init__(s, H, more=0): s.more = more; s.H = H; m = H.model; s.dof = {k: m.jnt_dofadr[j] for k, j in H.jid.items()}; s.q = {k: m.jnt_qposadr[j] for k, j in H.jid.items()}
     def compute_qp_inequalities(s, cfg, dt):
@@ -49,15 +48,15 @@ def se3(R, p): return SE3.from_rotation_and_translation(SO3.from_matrix(R), np.a
 
 def solve(mv, sub=5, cycles=2, width=None):
     F = mv['F']; n = len(F); two = F[0]['gear'] is not None and not mv['ring']; worn = {'stickN': 'chest', 'barH': 'pelvis'}.get(mv['e']); rod = mv['e'] in ('stick', 'stickN', 'bar', 'barH'); long = .64 if mv['e'].startswith('stick') else .6
-    gx = ''
-    if two: gx = GEARXML.format(f'<geom name="g_rod" type="capsule" fromto="{-long} 0 0 {long} 0 0" size=".014"/>' if rod else '<geom name="g_rod" type="sphere" size=".01"/>')
-    wx = None
+    sol, held = solids(mv); gx = GEARXML.format(sol or '<geom name="s_none" type="sphere" size=".001"/>') if two else ''
+    room, near = furniture(mv); wx = None
     if worn: # the stick lies on his back, the bar on his hips: part of that body
         B0 = {k: np.array(v).reshape(4, 4, order='F') for k, v in F[0]['b'].items()}[worn]; g = F[0]['gear']; d = unit(np.array(g['d'])); Rr = B0[:3, :3].T @ frame(d, Y if abs(d @ Y) < .9 else Z); pr0 = B0[:3, :3].T @ (np.array(g['c']) - B0[:3, 3]) / 100
         wx = (worn, gx.replace('<freejoint name="gear"/>', '').replace('pos="0 1 .5"', f'pos="{" ".join(f"{v:.5f}" for v in pr0)}" quat="{" ".join(f"{v:.7f}" for v in quat(Rr))}"')); gx = ''
-    H = Human(I, gear=gx, extra=FLOOR, worn=wx); m = H.model; cfg = mink.Configuration(m); lie = bool(mv['mat']) or mv['palm'] or mv['bench']
+    H = Human(I, gear=gx, extra=room, worn=wx, held=held); m = H.model; cfg = mink.Configuration(m); lie = bool(mv['mat']) or mv['palm'] or mv['bench']
     pr = [(a, b) for a, b in pairs() if not (two and F[0]['gear']['w'] < 8 and a == 'g_forearmL' and b == 'g_forearmR')]
-    if two and rod and mv['e'] == 'stick' and not TUNE.get(mv['id'], {}).get('free'): pr += [('g_rod', 'g_head'), ('g_rod', 'g_chest'), ('g_rod', 'g_chest2')]
+    pr += near
+    pr += [p for p in gear_pairs(mv) if not (TUNE.get(mv['id'], {}).get('free') and p[0] == 's_bar')]
     pr += [(g + S, 'floor') for g in ('g_hand', 'g_forearm', 'g_foot', 'g_toe', 'g_shin') for S in 'LR'] + [('g_head', 'floor'), ('g_pelvis', 'floor')]
     col = mink.CollisionAvoidanceLimit(m, [([a], [b]) for a, b in pr], gain=.5, minimum_distance_from_collisions=.002, collision_detection_distance=.06, bound_relaxation=-.0025)
     lim = mink.ConfigurationLimit(m, gain=.6); ana = Anatomy(H, TUNE.get(mv['id'], {}).get('more', 0))
@@ -84,6 +83,9 @@ def solve(mv, sub=5, cycles=2, width=None):
         if two and not worn:
             g = f['gear']; d = unit(np.array(g['d'])); up = Y if abs(d @ Y) < .9 else Z; T['gear'].set_target(se3(frame(d, up), np.array(g['c']) / 100))
             if bike: T['gear'].set_position_cost(60)
+        if mv.get('cup'):
+            g = f['gear']; d = unit(np.array(g['d'])); G0 = frame(d, Y if abs(d @ Y) < .9 else Z)
+            for S in 'LR': al[S].set_target(se3(G0.T @ B['hand' + S][0], np.zeros(3))) # open hands keep their angle to what they press on
     def step():
         R = lambda b: cfg.data.xmat[H.bid[b]].reshape(3, 3)
         ts = [t for k, t in T.items()]
@@ -92,7 +94,8 @@ def solve(mv, sub=5, cycles=2, width=None):
             for S in 'LR':
                 sg = 1 if S == 'R' else -1; want = Rg[:, 0] * sg * (-1 if mv['g'] == 'L' else 1) # the gear points from his left hand to his right
                 T['grip' + S].set_target(SE3.from_translation(np.array([sg * w0, 0, 0])))
-                if rod or mv['g'] in ('l', 'L'): ts.append(al[S]); al[S].set_target(se3(Rg.T @ turn_to(R('hand' + S), Y, want), np.zeros(3)))
+                if mv.get('cup'): ts.append(al[S])
+                elif rod or mv['g'] in ('l', 'L'): ts.append(al[S]); al[S].set_target(se3(Rg.T @ turn_to(R('hand' + S), Y, want), np.zeros(3)))
         try: v = mink.solve_ik(cfg, ts + [post, damp], 1., 'daqp', damping=1e-4, limits=[lim, ana, col])
         except Exception:
             try: v = mink.solve_ik(cfg, ts + [post, damp], 1., 'daqp', damping=1e-3, limits=[lim, ana]); step.miss += 1

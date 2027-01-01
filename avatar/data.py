@@ -111,13 +111,14 @@ def garment(name,cf,ok,off,sm,slot,sub=0,flare=None,lo=-7,mask=None):
     d=((P-P0)*n).sum(1)*(1 if name!='shorts' else 1);o=off if flare is None else off+flare[u];P=P+n*np.maximum(0,o-d)[:,None]
     for _ in range(sub):P,O,w,T=subdiv(P,P,w,T)
     P,O,w,T=cut(P,P,w,T,cf(P));P,O,w,T=compact(P,P,w,T);out['mesh'][name]=dict(slot=slot);save(name,P,None,w,T)
-def save(name,P,O,w,T,blink=None):
+def save(name,P,O,w,T,blink=None,tight=None):
     ix=np.argsort(-w,axis=1)[:,:4];ww=np.take_along_axis(w,ix,1);ww/=ww.sum(1,keepdims=True);q=np.round(ww*255).astype(int);q[:,0]+=255-q.sum(1)
     s=np.abs(P).max()/32000;m=out['mesh'][name];m.update(s=float(s),v=b64(np.round(P/s).astype('<i2')),i=b64(T.astype('<u2')),j=b64(ix.astype('u1')),w=b64(q.astype('u1')))
     if blink is not None:
         mv=np.where(np.abs(blink).max(1)>.01)[0];m.update(bi=b64(mv.astype('<u2')),bv=b64(np.round(blink[mv]/s).astype('<i2')))
     if O is not None:
         mv=np.where(np.abs(O-P).max(1)>.02)[0];m.update(oi=b64(mv.astype('<u2')),ov=b64(np.round((O-P)[mv]/s).astype('<i2')))
+        if tight is not None:mv=np.where(np.abs(tight-P).max(1)>.02)[0];m.update(ti=b64(mv.astype('<u2')),tv=b64(np.round((tight-P)[mv]/s).astype('<i2')))
     print(name,len(P),len(T))
 headv=wb('head')>.9
 al=((np.c_[ax,Y,Z]-ta)@td)

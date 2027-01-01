@@ -7,7 +7,7 @@ CR=(.635,.135,1.0,.835)  # the face island: u0,v0,u1,v1
 u16=lambda a:b64(np.round(np.clip(a,0,1)*65535).astype('<u2'))
 def skinpart(name,sel,slot,crop=None):
     tv=body[sel];tt=ft[sel];key=np.stack([tv.ravel(),tt.ravel()],1);u,inv=np.unique(key,axis=0,return_inverse=True);T2=inv.reshape(-1,3);vi,ti=u[:,0],u[:,1]
-    out['mesh'][name]=dict(slot=slot);save(name,FIST[vi],OPEN[vi],RW[vi],T2,BLINK[vi]);uv=VT[ti].copy()
+    out['mesh'][name]=dict(slot=slot);save(name,FIST[vi],OPEN[vi],RW[vi],T2,BLINK[vi],TIGHT[vi]);uv=VT[ti].copy()
     if crop:uv=(uv-[crop[0],crop[1]])/[crop[2]-crop[0],crop[3]-crop[1]]
     out['mesh'][name].update(n=b64(np.round(N0[vi]*127).astype('i1')),uv=u16(uv))
 skinpart('skin',keepf&~ishead,'skin');skinpart('face',keepf&ishead,'face',CR)

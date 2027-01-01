@@ -105,7 +105,7 @@ jobs:
 
       - name: Small copies of the screenshots
         if: always()
-        run: for f in smoke/*.png; do [ -f "$f" ] && { echo "SHOT $f"; python3 -c "import sys;from PIL import Image;import io,base64;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((270,600));b=io.BytesIO();im.save(b,'JPEG',quality=62);print(base64.b64encode(b.getvalue()).decode())" "$f"; } || true; done
+        run: python3 -m pip install -q --break-system-packages pillow && for f in smoke/*.png; do [ -f "$f" ] && { echo "SHOT $f"; python3 -c "import sys;from PIL import Image;import io,base64;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((270,600));b=io.BytesIO();im.save(b,'JPEG',quality=62);print(base64.b64encode(b.getvalue()).decode())" "$f"; } || true; done
 
       - name: Upload screenshots and reports
         if: always()

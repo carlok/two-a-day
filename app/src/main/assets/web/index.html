@@ -43,14 +43,16 @@ svg.f{fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
 #bar i{position:relative;overflow:hidden}#bar i b{position:absolute;inset:0;background:var(--on);transform-origin:0 0}
 #end{min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;background:color-mix(in srgb,var(--on) 12%,transparent)}
 #menub{width:48px;height:48px;margin:-4px -8px 0 0;display:grid;place-items:center;border-radius:10px}#menub svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.turn{position:absolute;z-index:1;left:12px;bottom:10px;height:44px;min-width:44px;padding:0 9px;display:none;align-items:center;gap:8px;border-radius:22px;font-weight:600;font-size:15px;color:var(--on);background:color-mix(in srgb,var(--stage) 78%,var(--on));cursor:inherit}.turn svg{position:static;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.turn span{padding-right:7px;order:1}.solid .turn{display:flex}.solid .cap{bottom:60px}.turned .turn span{display:none}
 .cap{position:absolute;z-index:1;inset:auto 20px 10px;margin:0;display:flex;flex-wrap:wrap;gap:0 12px;font-weight:600;font-size:15px;pointer-events:none}.cap span:last-child{font-weight:500}
 #bar{position:absolute;z-index:2;inset:var(--sat,0px) 0 auto;height:6px;display:flex;gap:2px}#bar i{flex:1;background:color-mix(in srgb,var(--on) 22%,transparent)}#bar i.d{background:var(--on)}#bar i.g{margin-left:6px}
-@media(min-width:900px){#app,#app[data-view=go]{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}.stage{grid-row:1/3}.stage>.pic{inset:12% 0 8%}}
+@media(min-width:900px){#app,#app[data-view=go]{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}.stage{grid-row:1/3}.stage>.pic{inset:12% 0 8%}.solid .cap{bottom:calc(8% + 60px)}}
 </style>
 <div id="app" data-view="ready">
 <section class="stage" aria-label="Exercise animation">
   <div id="bar" hidden></div>
-  <div class="pic" id="pic"><svg id="fig" class="f" viewBox="-150 -216 300 232" role="img" aria-label=""></svg></div>
+  <div class="pic" id="pic"><svg id="fig" class="f" viewBox="-150 -216 300 232" role="img" aria-label=""></svg><button class="turn" aria-label="Turn him"><span aria-hidden="true">Drag to turn him</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.5 8.2C4.8 8.9 3 10.3 3 12c0 2.500 4 4.500 9 4.500h1.500M16.500 8.200c2.700.700 4.500 2.100 4.500 3.800 0 1.600-1.600 3-4 3.800M10.500 13.300l3.200 3.200-3.200 3.200"/></svg></button></div>
   <div class="top"><div><h1 id="title">Morning</h1><p id="sub"></p><p id="clock" role="timer" hidden></p><p id="phase" hidden></p></div><button id="end" hidden>End</button><button id="menub" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <p class="cap"><span id="cap"></span><span id="hint"></span></p>
 </section>
@@ -156,9 +158,9 @@ dialog::backdrop{background:#170a24b0}
 #said{min-height:1.5em;text-align:center}
 #liblist{overflow-y:auto;flex:1;padding:0 20px calc(24px + var(--sab,0px))}
 </style>
-<dialog id="peek" aria-labelledby="pname"><div class="pic" id="ppic" style="inset:auto"></div>
+<dialog id="peek" aria-labelledby="pname"><div class="pic" id="ppic" style="inset:auto"><button class="turn" aria-label="Turn him"><span aria-hidden="true">Drag to turn him</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.5 8.2C4.8 8.9 3 10.3 3 12c0 2.500 4 4.500 9 4.500h1.500M16.500 8.200c2.700.700 4.500 2.100 4.500 3.800 0 1.600-1.600 3-4 3.800M10.500 13.300l3.200 3.200-3.200 3.200"/></svg></button></div>
 <div class="tx"><h3 id="pname"></h3><div class="tags" id="ptags"></div><div class="cues" id="pcues"></div>
-<div class="row"><button class="btn" id="pswap">Swap it</button><button class="btn" id="pban"></button><button class="btn go" id="pclose">Close</button></div></div></dialog>
+<div class="row"><button class="btn" id="pswap">Swap it</button><button class="btn" id="pban"></button><button class="btn go" id="pclose" autofocus>Close</button></div></div></dialog>
 
 <dialog id="lib" class="full" aria-labelledby="libh"><div class="hd"><h2 id="libh">All moves</h2><button class="ic" id="libclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div style="padding:4px 20px 0"><input id="q" type="search" placeholder="Search a move or a muscle" aria-label="Search moves"></div>
@@ -316,7 +318,7 @@ function render() {
   $('menub').hidden = view === 'go'; $('end').hidden = $('bar').hidden = $('clock').hidden = $('phase').hidden = view !== 'go'; $('app').classList.remove('hold');
   if (slot) dress(); Host?.slot(S.slot);
   if (view === 'ready') { $('title').textContent = SLOT[S.slot]; drawReady(); } else if (view === 'go') drawGo(); else drawDone();
-  clock = 0; turn = 0; shown = ''; playing = !calm.matches; paint(); keep();
+  clock = 0; turn = spin = 0; shown = ''; playing = !calm.matches; paint(); keep();
 }
 
 /* ---------- the athlete (3D, with the flat figure as a stand-in where there is no 3D) ---------- */
@@ -326,7 +328,7 @@ const LOOK = {
 };
 let clear = null; // the corner of the picture that belongs to the clock
 let coming = true; // the athlete is still loading: the picture stays empty, so that the flat figure does not flash by before him
-let Body = null, clock = 0, last = 0, shown = '', turn = 0, playing = !calm.matches, thumbs = {}, queue = [];
+let Body = null, clock = 0, last = 0, shown = '', turn = 0, spin = 0, playing = !calm.matches, thumbs = {}, queue = [];
 function dress() { if (!Body) return; Body.palette(LOOK[S.slot]); thumbs = {}; }
 function flat() { if (!coming) return; coming = false; if (Body) return; shown = ''; if (view === 'ready') drawList(); if ($('lib').open) drawLib(); paint(); }
 function load3D() {
@@ -334,8 +336,8 @@ function load3D() {
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
   Promise.all([add('three.min.js'), add('avatar-data.js'), add('motion-data.js').catch(() => { })]).then(() => { window.AV = AV; if (typeof CLIPS === 'object') window.CLIPS = CLIPS; return add('avatar.js'); }).then(async () => {
     const c = document.createElement('canvas'), B = Athlete?.create(c); if (!B) return flat(); await B.ready; // his skin and hair too, or he would be white at first
-    c.setAttribute('role', 'img'); c.addEventListener('webglcontextlost', e => { e.preventDefault(); Body = null; c.remove(); $('fig').removeAttribute('hidden'); $('hint').textContent = ''; if (view === 'ready') drawList(); });
-    Body = B; coming = false; dress(); $('fig').innerHTML = ''; $('fig').setAttribute('hidden', ''); if (view === 'ready') clock = 0;
+    c.setAttribute('role', 'img'); c.addEventListener('webglcontextlost', e => { e.preventDefault(); Body = null; c.remove(); $('fig').removeAttribute('hidden'); $('hint').textContent = ''; document.body.classList.remove('solid'); if (view === 'ready') drawList(); });
+    Body = B; coming = false; document.body.classList.add('solid'); dress(); $('fig').innerHTML = ''; $('fig').setAttribute('hidden', ''); if (view === 'ready') clock = 0;
     (peek ? $('ppic') : $('pic')).append(c); shown = '';
     if (view === 'ready') drawList(); if ($('lib').open) drawLib(); paint();
   }).catch(flat);
@@ -361,7 +363,7 @@ function stageMove() {
 }
 function paint() {
   const [m, t] = peek ? [peek.m, peek.t] : stageMove(), box = peek ? $('ppic') : $('pic');
-  if (m.id !== shown) { shown = m.id; const b = box.getBoundingClientRect(), c = $('clock').getBoundingClientRect(), f = $('phase').getBoundingClientRect(); clear = view === 'go' && !peek && b.width ? [(c.right - b.left + 6) / b.width, (f.bottom - b.top + 4) / b.height] : null; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : view === 'go' && S.i < 2 ? 'Drag to turn him' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
+  if (m.id !== shown) { shown = m.id; const b = box.getBoundingClientRect(), c = $('clock').getBoundingClientRect(), f = $('phase').getBoundingClientRect(); clear = view === 'go' && !peek && b.width ? [(c.right - b.left + 6) / b.width, (f.bottom - b.top + 4) / b.height] : null; if (view === 'ready' && !peek) turn = 0; $('cap').textContent = view === 'ready' && !m.wave ? m.n : ''; $('hint').textContent = !Body ? '' : calm.matches && !playing ? 'Tap to play' : ''; (Body ? Body.canvas : $('fig')).setAttribute('aria-label', m.n); }
   const time = playing ? t : t + telling(m);
   if (Body) { fillThumbs(playing ? 2 : 4); const w = box.clientWidth, h = box.clientHeight; if (w && h) { Body.size(w, h, Math.min(2, devicePixelRatio || 1)); Body.draw(m, time, turn, peek ? 1.1 : 1.16, peek || innerWidth >= 900 ? 0 : .17, clear); } }
   else if (!coming) $('fig').innerHTML = figure(m, time);
@@ -372,14 +374,20 @@ function tick(now) {
   const dt = (now - last) / 1000; if (dt < .028) return; last = now;
   if (document.hidden || !S) return;
   if (playing) { if (peek) peek.t += Math.min(dt, .1); else clock += Math.min(dt, .1) * (otherWay() ? -1 : 1); }
+  if (spin) { const d = Math.min(spin, Math.min(dt, .1) * 240); spin -= d; turn += d; }
   paint();
 }
-for (const id of ['pic', 'ppic']) { // drag turns him, a tap pauses or plays
-  let x = null, moved = 0; const el = $(id);
-  el.addEventListener('pointerdown', e => { x = e.clientX; moved = 0; el.setPointerCapture?.(e.pointerId); });
-  el.addEventListener('pointermove', e => { if (x === null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); turn -= d * .6; });
-  el.addEventListener('pointerup', () => { if (x !== null && moved < 5) { playing = !playing; if (playing) { if (peek) peek.t = 0; else if (view === 'go') clock = 0; } shown = ''; } x = null; });
+/* Once he has been turned, the button loses its words for good. */
+function turned() { document.body.classList.add('turned'); try { localStorage.setItem(LS + '-turned', '1'); } catch { } }
+try { if (localStorage.getItem(LS + '-turned')) document.body.classList.add('turned'); } catch { }
+function quarter() { if (calm.matches) turn += 90; else spin += 90; turned(); }
+for (const id of ['pic', 'ppic']) { // drag turns him, a tap pauses or plays; a tap on the button turns him a quarter
+  let x = null, moved = 0, onb = false; const el = $(id);
+  el.addEventListener('pointerdown', e => { x = e.clientX; moved = 0; onb = !!e.target.closest('.turn'); el.setPointerCapture?.(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (x === null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); turn -= d * .6; if (moved >= 5) { spin = 0; if (Body) turned(); } });
+  el.addEventListener('pointerup', () => { if (x !== null && moved < 5 && onb) quarter(); else if (x !== null && moved < 5) { playing = !playing; if (playing) { if (peek) peek.t = 0; else if (view === 'go') clock = 0; } shown = ''; } x = null; });
   el.addEventListener('pointercancel', () => { x = null; });
+  el.querySelector('.turn').onclick = e => { if (!e.detail) quarter(); }; // from a keyboard or a screen reader: fingers are dealt with above
 }
 
 /* ---------- doing things ---------- */
@@ -428,7 +436,7 @@ function resize(k, v) {
 function setNum(k, v) { if (k === 'work' || k === 'rest') { prefs[k] = v; savePrefs(); drawMins(); } else resize(k, v); }
 function ban(id, yes) { prefs.ban = yes ? [...new Set([...prefs.ban, id])] : prefs.ban.filter(x => x !== id); savePrefs(); }
 function openPeek(m, i) {
-  peek = { m, i, t: 0 }; turn = 0; shown = ''; playing = !calm.matches;
+  peek = { m, i, t: 0 }; turn = spin = 0; shown = ''; playing = !calm.matches;
   $('pname').textContent = m.n; $('ptags').innerHTML = tagHTML(m); $('pcues').innerHTML = cueHTML(m);
   $('pswap').hidden = i === undefined; $('pban').textContent = prefs.ban.includes(m.id) ? 'Suggest it again' : 'Never suggest it';
   $('ppic').append(Body ? Body.canvas : $('fig')); if (!$('peek').open) $('peek').showModal(); paint();
@@ -527,7 +535,7 @@ $('libclose').onclick = () => $('lib').close(); $('q').oninput = drawLib;
 $('liblist').onchange = e => { const id = e.target.dataset.ban; if (id) ban(id, !e.target.checked); };
 $('lib').addEventListener('close', () => { if (view === 'ready') { refit(0); render(); } });
 $('pclose').onclick = () => $('peek').close();
-$('peek').addEventListener('close', () => { peek = null; turn = 0; shown = ''; $('pic').append(Body ? Body.canvas : $('fig')); paint(); });
+$('peek').addEventListener('close', () => { peek = null; turn = spin = 0; shown = ''; $('pic').append(Body ? Body.canvas : $('fig')); paint(); });
 $('peek').addEventListener('click', e => { if (e.target === $('peek')) $('peek').close(); });
 $('pswap').onclick = () => { const i = peek.i; if (replace(i)) { drawList(); keep(); openPeek(BY[S.list[i]], i); } };
 $('pban').onclick = () => {

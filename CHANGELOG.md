@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A button on the picture shows that the athlete can be turned: drag him, or tap it for a quarter turn.
+
 ## [0.1.1] - 2027-01-01
 
 ### Changed
